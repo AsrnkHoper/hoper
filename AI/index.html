@@ -1,0 +1,353 @@
+<!doctype html>
+<html>
+<head>
+<meta charset='UTF-8'><meta name='viewport' content='width=device-width initial-scale=1'>
+<title>给玉的教程</title><link href='https://fonts.googleapis.com/css?family=Open+Sans:400italic,700italic,700,400&subset=latin,latin-ext' rel='stylesheet' type='text/css' /><style type='text/css'>html {overflow-x: initial !important;}:root { --bg-color:#ffffff; --text-color:#333333; --select-text-bg-color:#B5D6FC; --select-text-font-color:auto; }
+html { font-size: 14px; background-color: var(--bg-color); color: var(--text-color); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0px; padding: 0px; height: auto; bottom: 0px; top: 0px; left: 0px; right: 0px; font-size: 1rem; line-height: 1.42857; overflow-x: hidden; background: inherit; }
+a.url { word-break: break-all; }
+a:active, a:hover { outline: 0px; }
+.in-text-selection, ::selection { text-shadow: none; background: var(--select-text-bg-color); color: var(--select-text-font-color); }
+#write { margin: 0px auto; height: auto; width: inherit; word-break: normal; word-wrap: break-word; position: relative; padding-bottom: 70px; white-space: pre-wrap; overflow-x: visible; }
+.first-line-indent #write p .md-line { text-indent: 0px; }
+.first-line-indent #write li, .first-line-indent #write p, .first-line-indent #write p .md-line:first-child { text-indent: 2em; }
+.for-image #write { padding-left: 8px; padding-right: 8px; }
+body.typora-export { padding-left: 30px; padding-right: 30px; }
+@media screen and (max-width: 500px) {
+  body.typora-export { padding-left: 0px; padding-right: 0px; }
+  .CodeMirror-sizer { margin-left: 0px !important; }
+  .CodeMirror-gutters { display: none !important; }
+}
+#write > blockquote:first-child, #write > div:first-child, #write > figure:first-child, #write > ol:first-child, #write > p:first-child, #write > pre:first-child, #write > ul:first-child { margin-top: 30px; }
+#write li > figure:first-child { margin-top: -20px; }
+#write ol, #write ul { position: relative; }
+img { max-width: 100%; vertical-align: middle; }
+button, input, select, textarea { color: inherit; font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; font-size: inherit; line-height: inherit; font-family: inherit; }
+input[type="checkbox"], input[type="radio"] { line-height: normal; padding: 0px; }
+*, ::after, ::before { box-sizing: border-box; }
+#write h1, #write h2, #write h3, #write h4, #write h5, #write h6, #write p, #write pre { width: inherit; }
+#write h1, #write h2, #write h3, #write h4, #write h5, #write h6, #write p { position: relative; }
+h1, h2, h3, h4, h5, h6 { break-after: avoid-page; break-inside: avoid; orphans: 2; }
+p { orphans: 4; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.8rem; }
+h3 { font-size: 1.6rem; }
+h4 { font-size: 1.4rem; }
+h5 { font-size: 1.2rem; }
+h6 { font-size: 1rem; }
+h1, h2, h3, h4, h5, h6 { margin-top: 1rem; margin-bottom: 1rem; }
+p { -webkit-margin-before: 1rem; -webkit-margin-after: 1rem; -webkit-margin-start: 0px; -webkit-margin-end: 0px; }
+.mathjax-block { margin-top: 0px; margin-bottom: 0px; -webkit-margin-before: 0px; -webkit-margin-after: 0px; }
+.hidden { display: none; }
+.md-blockmeta { color: rgb(204, 204, 204); font-weight: 700; font-style: italic; }
+a { cursor: pointer; }
+sup.md-footnote { padding: 2px 4px; background-color: rgba(238, 238, 238, 0.7); color: rgb(85, 85, 85); border-radius: 4px; cursor: pointer; }
+sup.md-footnote a, sup.md-footnote a:hover { color: inherit; text-transform: inherit; text-decoration: inherit; }
+#write input[type="checkbox"] { cursor: pointer; width: inherit; height: inherit; }
+figure { overflow-x: auto; margin: 1.2em 0px; max-width: calc(100% + 16px); padding: 0px; }
+figure > table { margin: 0px !important; }
+tr { break-inside: avoid; break-after: auto; }
+thead { display: table-header-group; }
+table { border-collapse: collapse; border-spacing: 0px; width: 100%; overflow: auto; break-inside: auto; text-align: left; }
+table.md-table td { min-width: 80px; }
+.CodeMirror-gutters { border-right: 0px; background-color: inherit; }
+.CodeMirror { text-align: left; }
+.CodeMirror-placeholder { opacity: 0.3; }
+.CodeMirror pre { padding: 0px 4px; }
+.CodeMirror-lines { padding: 0px; }
+div.hr:focus { cursor: none; }
+pre { white-space: pre-wrap; }
+pre.contain-cm { white-space: normal; }
+.CodeMirror-gutters { margin-right: 4px; }
+.md-fences { font-size: 0.9rem; display: block; break-inside: avoid; text-align: left; overflow: visible; white-space: pre; background: inherit; position: relative !important; }
+.md-diagram-panel { width: 100%; margin-top: 10px; text-align: center; padding-top: 0px; padding-bottom: 8px; overflow-x: auto; }
+.md-fences.mock-cm { white-space: pre-wrap; }
+.show-fences-line-number .md-fences { padding-left: 0px; }
+.show-fences-line-number .md-fences.mock-cm { padding-left: 40px; }
+.CodeMirror-line { break-inside: avoid; }
+.footnotes { opacity: 0.8; font-size: 0.9rem; margin-top: 1em; margin-bottom: 1em; }
+.footnotes + .footnotes { margin-top: 0px; }
+.md-reset { margin: 0px; padding: 0px; border: 0px; outline: 0px; vertical-align: top; background: 0px 0px; text-decoration: none; text-shadow: none; float: none; position: static; width: auto; height: auto; white-space: nowrap; cursor: inherit; -webkit-tap-highlight-color: transparent; line-height: normal; font-weight: 400; text-align: left; box-sizing: content-box; direction: ltr; }
+li div { padding-top: 0px; }
+blockquote { margin: 1rem 0px; }
+li .mathjax-block, li p { margin: 0.5rem 0px; }
+li { margin: 0px; position: relative; }
+blockquote > :last-child { margin-bottom: 0px; }
+blockquote > :first-child, li > :first-child { margin-top: 0px; }
+.footnotes-area { color: rgb(136, 136, 136); margin-top: 0.714rem; padding-bottom: 0.143rem; white-space: normal; }
+.footnote-line { white-space: pre-wrap; }
+@media print {
+  body, html { border: 1px solid transparent; height: 99%; break-after: avoid; break-before: avoid; }
+  #write { margin-top: 0px; border-color: transparent !important; }
+  .typora-export * { -webkit-print-color-adjust: exact; }
+  html.blink-to-pdf { font-size: 13px; }
+  .typora-export #write { padding-left: 1cm; padding-right: 1cm; padding-bottom: 0px; break-after: avoid; }
+  .typora-export #write::after { height: 0px; }
+  @page { margin: 20mm 0px; }
+}
+.footnote-line { margin-top: 0.714em; font-size: 0.7em; }
+a img, img a { cursor: pointer; }
+pre.md-meta-block { font-size: 0.8rem; min-height: 0.8rem; white-space: pre-wrap; background: rgb(204, 204, 204); display: block; overflow-x: hidden; }
+p > img:only-child { display: block; margin: auto; }
+.md-line > .md-image:only-child, p > .md-image:only-child { display: inline-block; width: 100%; text-align: center; }
+#write .MathJax_Display { margin: 0.8em 0px 0px; }
+.mathjax-block { white-space: pre; overflow: hidden; width: 100%; }
+p + .mathjax-block { margin-top: -1.143rem; }
+.mathjax-block:not(:empty)::after { display: none; }
+[contenteditable="true"]:active, [contenteditable="true"]:focus { outline: 0px; box-shadow: none; }
+.md-task-list-item { position: relative; list-style-type: none; }
+.task-list-item.md-task-list-item { padding-left: 0px; }
+.md-task-list-item > input { position: absolute; top: 0px; left: 0px; margin-left: -1.2em; margin-top: calc(1em - 10px); }
+.math { font-size: 1rem; }
+.md-toc { min-height: 3.58rem; position: relative; font-size: 0.9rem; border-radius: 10px; }
+.md-toc-content { position: relative; margin-left: 0px; }
+.md-toc-content::after, .md-toc::after { display: none; }
+.md-toc-item { display: block; color: rgb(65, 131, 196); }
+.md-toc-item a { text-decoration: none; }
+.md-toc-inner:hover { }
+.md-toc-inner { display: inline-block; cursor: pointer; }
+.md-toc-h1 .md-toc-inner { margin-left: 0px; font-weight: 700; }
+.md-toc-h2 .md-toc-inner { margin-left: 2em; }
+.md-toc-h3 .md-toc-inner { margin-left: 4em; }
+.md-toc-h4 .md-toc-inner { margin-left: 6em; }
+.md-toc-h5 .md-toc-inner { margin-left: 8em; }
+.md-toc-h6 .md-toc-inner { margin-left: 10em; }
+@media screen and (max-width: 48em) {
+  .md-toc-h3 .md-toc-inner { margin-left: 3.5em; }
+  .md-toc-h4 .md-toc-inner { margin-left: 5em; }
+  .md-toc-h5 .md-toc-inner { margin-left: 6.5em; }
+  .md-toc-h6 .md-toc-inner { margin-left: 8em; }
+}
+a.md-toc-inner { font-size: inherit; font-style: inherit; font-weight: inherit; line-height: inherit; }
+.footnote-line a:not(.reversefootnote) { color: inherit; }
+.md-attr { display: none; }
+.md-fn-count::after { content: "."; }
+code, pre, tt { font-family: var(--monospace); }
+.md-comment { color: rgb(162, 127, 3); opacity: 0.8; font-family: var(--monospace); }
+code { text-align: left; }
+a.md-print-anchor { border-width: initial !important; border-style: none !important; border-color: initial !important; display: inline-block !important; position: absolute !important; width: 1px !important; right: 0px !important; outline: 0px !important; background: 0px 0px !important; text-decoration: initial !important; text-shadow: initial !important; }
+.md-inline-math .MathJax_SVG .noError { display: none !important; }
+.mathjax-block .MathJax_SVG_Display { text-align: center; margin: 1em 0px; position: relative; text-indent: 0px; max-width: none; max-height: none; min-height: 0px; min-width: 100%; width: auto; display: block !important; }
+.MathJax_SVG_Display, .md-inline-math .MathJax_SVG_Display { width: auto; margin: inherit; display: inline-block !important; }
+.MathJax_SVG .MJX-monospace { font-family: monospace; }
+.MathJax_SVG .MJX-sans-serif { font-family: sans-serif; }
+.MathJax_SVG { display: inline; font-style: normal; font-weight: 400; line-height: normal; zoom: 90%; text-indent: 0px; text-align: left; text-transform: none; letter-spacing: normal; word-spacing: normal; word-wrap: normal; white-space: nowrap; float: none; direction: ltr; max-width: none; max-height: none; min-width: 0px; min-height: 0px; border: 0px; padding: 0px; margin: 0px; }
+.MathJax_SVG * { transition: none; }
+.os-windows.monocolor-emoji .md-emoji { font-family: "Segoe UI Symbol", sans-serif; }
+.md-diagram-panel > svg { max-width: 100%; }
+[lang="flow"] svg, [lang="mermaid"] svg { max-width: 100%; }
+[lang="mermaid"] .node text { font-size: 1rem; }
+table tr th { border-bottom: 0px; }
+
+
+.CodeMirror { height: auto; }
+.CodeMirror.cm-s-inner { background: inherit; }
+.CodeMirror-scroll { overflow-y: hidden; overflow-x: auto; z-index: 3; }
+.CodeMirror-lines { padding: 4px 0px; }
+.CodeMirror-gutter-filler, .CodeMirror-scrollbar-filler { background-color: rgb(255, 255, 255); }
+.CodeMirror-gutters { border-right: 1px solid rgb(221, 221, 221); background: inherit; white-space: nowrap; }
+.CodeMirror-linenumber { padding: 0px 3px 0px 5px; text-align: right; color: rgb(153, 153, 153); }
+.cm-s-inner .cm-keyword { color: rgb(119, 0, 136); }
+.cm-s-inner .cm-atom, .cm-s-inner.cm-atom { color: rgb(34, 17, 153); }
+.cm-s-inner .cm-number { color: rgb(17, 102, 68); }
+.cm-s-inner .cm-def { color: rgb(0, 0, 255); }
+.cm-s-inner .cm-variable { color: rgb(0, 0, 0); }
+.cm-s-inner .cm-variable-2 { color: rgb(0, 85, 170); }
+.cm-s-inner .cm-variable-3 { color: rgb(0, 136, 85); }
+.cm-s-inner .cm-string { color: rgb(170, 17, 17); }
+.cm-s-inner .cm-property { color: rgb(0, 0, 0); }
+.cm-s-inner .cm-operator { color: rgb(152, 26, 26); }
+.cm-s-inner .cm-comment, .cm-s-inner.cm-comment { color: rgb(170, 85, 0); }
+.cm-s-inner .cm-string-2 { color: rgb(255, 85, 0); }
+.cm-s-inner .cm-meta { color: rgb(85, 85, 85); }
+.cm-s-inner .cm-qualifier { color: rgb(85, 85, 85); }
+.cm-s-inner .cm-builtin { color: rgb(51, 0, 170); }
+.cm-s-inner .cm-bracket { color: rgb(153, 153, 119); }
+.cm-s-inner .cm-tag { color: rgb(17, 119, 0); }
+.cm-s-inner .cm-attribute { color: rgb(0, 0, 204); }
+.cm-s-inner .cm-header, .cm-s-inner.cm-header { color: rgb(0, 0, 255); }
+.cm-s-inner .cm-quote, .cm-s-inner.cm-quote { color: rgb(0, 153, 0); }
+.cm-s-inner .cm-hr, .cm-s-inner.cm-hr { color: rgb(153, 153, 153); }
+.cm-s-inner .cm-link, .cm-s-inner.cm-link { color: rgb(0, 0, 204); }
+.cm-negative { color: rgb(221, 68, 68); }
+.cm-positive { color: rgb(34, 153, 34); }
+.cm-header, .cm-strong { font-weight: 700; }
+.cm-del { text-decoration: line-through; }
+.cm-em { font-style: italic; }
+.cm-link { text-decoration: underline; }
+.cm-error { color: red; }
+.cm-invalidchar { color: red; }
+.cm-constant { color: rgb(38, 139, 210); }
+.cm-defined { color: rgb(181, 137, 0); }
+div.CodeMirror span.CodeMirror-matchingbracket { color: rgb(0, 255, 0); }
+div.CodeMirror span.CodeMirror-nonmatchingbracket { color: rgb(255, 34, 34); }
+.cm-s-inner .CodeMirror-activeline-background { background: inherit; }
+.CodeMirror { position: relative; overflow: hidden; }
+.CodeMirror-scroll { margin-bottom: -30px; padding-bottom: 30px; height: 100%; outline: 0px; position: relative; box-sizing: content-box; background: inherit; }
+.CodeMirror-sizer { position: relative; }
+.CodeMirror-gutter-filler, .CodeMirror-hscrollbar, .CodeMirror-scrollbar-filler, .CodeMirror-vscrollbar { position: absolute; z-index: 6; display: none; }
+.CodeMirror-vscrollbar { right: 0px; top: 0px; overflow: hidden; }
+.CodeMirror-hscrollbar { bottom: 0px; left: 0px; overflow-y: hidden; overflow-x: scroll; }
+.CodeMirror-scrollbar-filler { right: 0px; bottom: 0px; }
+.CodeMirror-gutter-filler { left: 0px; bottom: 0px; }
+.CodeMirror-gutters { position: absolute; left: 0px; top: 0px; padding-bottom: 30px; z-index: 3; }
+.CodeMirror-gutter { white-space: normal; height: 100%; box-sizing: content-box; padding-bottom: 30px; margin-bottom: -32px; display: inline-block; }
+.CodeMirror-gutter-wrapper { position: absolute; z-index: 4; background: 0px 0px !important; border: none !important; }
+.CodeMirror-gutter-background { position: absolute; top: 0px; bottom: 0px; z-index: 4; }
+.CodeMirror-gutter-elt { position: absolute; cursor: default; z-index: 4; }
+.CodeMirror-lines { cursor: text; }
+.CodeMirror pre { border-radius: 0px; border-width: 0px; background: 0px 0px; font-family: inherit; font-size: inherit; margin: 0px; white-space: pre; word-wrap: normal; color: inherit; z-index: 2; position: relative; overflow: visible; }
+.CodeMirror-wrap pre { word-wrap: break-word; white-space: pre-wrap; word-break: normal; }
+.CodeMirror-code pre { border-right: 30px solid transparent; width: fit-content; }
+.CodeMirror-wrap .CodeMirror-code pre { border-right: none; width: auto; }
+.CodeMirror-linebackground { position: absolute; left: 0px; right: 0px; top: 0px; bottom: 0px; z-index: 0; }
+.CodeMirror-linewidget { position: relative; z-index: 2; overflow: auto; }
+.CodeMirror-wrap .CodeMirror-scroll { overflow-x: hidden; }
+.CodeMirror-measure { position: absolute; width: 100%; height: 0px; overflow: hidden; visibility: hidden; }
+.CodeMirror-measure pre { position: static; }
+.CodeMirror div.CodeMirror-cursor { position: absolute; visibility: hidden; border-right: none; width: 0px; }
+.CodeMirror div.CodeMirror-cursor { visibility: hidden; }
+.CodeMirror-focused div.CodeMirror-cursor { visibility: inherit; }
+.cm-searching { background: rgba(255, 255, 0, 0.4); }
+@media print {
+  .CodeMirror div.CodeMirror-cursor { visibility: hidden; }
+}
+.CodeMirror-lint-markers { width: 16px; }
+.CodeMirror-lint-tooltip { background-color: infobackground; border: 1px solid rgb(0, 0, 0); border-radius: 4px; color: infotext; font-family: var(--monospace); overflow: hidden; padding: 2px 5px; position: fixed; white-space: pre-wrap; z-index: 10000; max-width: 600px; opacity: 0; transition: opacity 0.4s; font-size: 0.8em; }
+.CodeMirror-lint-mark-error, .CodeMirror-lint-mark-warning { background-position: left bottom; background-repeat: repeat-x; }
+.CodeMirror-lint-mark-error { background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAAXNSR0IArs4c6QAAAAZiS0dEAP8A/wD/oL2nkwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAAd0SU1FB9sJDw4cOCW1/KIAAAAZdEVYdENvbW1lbnQAQ3JlYXRlZCB3aXRoIEdJTVBXgQ4XAAAAHElEQVQI12NggIL/DAz/GdA5/xkY/qPKMDAwAADLZwf5rvm+LQAAAABJRU5ErkJggg=="); }
+.CodeMirror-lint-marker-error, .CodeMirror-lint-marker-warning { background-position: center center; background-repeat: no-repeat; cursor: pointer; display: inline-block; height: 16px; width: 16px; vertical-align: middle; position: relative; }
+.CodeMirror-lint-message-error, .CodeMirror-lint-message-warning { padding-left: 18px; background-position: left top; background-repeat: no-repeat; }
+.CodeMirror-lint-marker-error, .CodeMirror-lint-message-error { background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEW7AAC7AACxAAC7AAC7AAAAAAC4AAC5AAD///+7AAAUdclpAAAABnRSTlMXnORSiwCK0ZKSAAAATUlEQVR42mWPOQ7AQAgDuQLx/z8csYRmPRIFIwRGnosRrpamvkKi0FTIiMASR3hhKW+hAN6/tIWhu9PDWiTGNEkTtIOucA5Oyr9ckPgAWm0GPBog6v4AAAAASUVORK5CYII="); }
+.CodeMirror-lint-marker-warning, .CodeMirror-lint-message-warning { background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAANlBMVEX/uwDvrwD/uwD/uwD/uwD/uwD/uwD/uwD/uwD6twD/uwAAAADurwD2tQD7uAD+ugAAAAD/uwDhmeTRAAAADHRSTlMJ8mN1EYcbmiixgACm7WbuAAAAVklEQVR42n3PUQqAIBBFUU1LLc3u/jdbOJoW1P08DA9Gba8+YWJ6gNJoNYIBzAA2chBth5kLmG9YUoG0NHAUwFXwO9LuBQL1giCQb8gC9Oro2vp5rncCIY8L8uEx5ZkAAAAASUVORK5CYII="); }
+.CodeMirror-lint-marker-multiple { background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAMAAADzjKfhAAAACVBMVEUAAAAAAAC/v7914kyHAAAAAXRSTlMAQObYZgAAACNJREFUeNo1ioEJAAAIwmz/H90iFFSGJgFMe3gaLZ0od+9/AQZ0ADosbYraAAAAAElFTkSuQmCC"); background-repeat: no-repeat; background-position: right bottom; width: 100%; height: 100%; }
+
+
+:root { --side-bar-bg-color: #fafafa; --control-text-color: #777; }
+@font-face { font-family: "Open Sans"; font-style: normal; font-weight: normal; src: local("Open Sans Regular"), url("./github/400.woff") format("woff"); }
+@font-face { font-family: "Open Sans"; font-style: italic; font-weight: normal; src: local("Open Sans Italic"), url("./github/400i.woff") format("woff"); }
+@font-face { font-family: "Open Sans"; font-style: normal; font-weight: bold; src: local("Open Sans Bold"), url("./github/700.woff") format("woff"); }
+@font-face { font-family: "Open Sans"; font-style: italic; font-weight: bold; src: local("Open Sans Bold Italic"), url("./github/700i.woff") format("woff"); }
+html { font-size: 16px; }
+body { font-family: "Open Sans", "Clear Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(51, 51, 51); line-height: 1.6; }
+#write { max-width: 860px; margin: 0px auto; padding: 20px 30px 100px; }
+#write > ul:first-child, #write > ol:first-child { margin-top: 30px; }
+body > :first-child { margin-top: 0px !important; }
+body > :last-child { margin-bottom: 0px !important; }
+a { color: rgb(65, 131, 196); }
+h1, h2, h3, h4, h5, h6 { position: relative; margin-top: 1rem; margin-bottom: 1rem; font-weight: bold; line-height: 1.4; cursor: text; }
+h1:hover a.anchor, h2:hover a.anchor, h3:hover a.anchor, h4:hover a.anchor, h5:hover a.anchor, h6:hover a.anchor { text-decoration: none; }
+h1 tt, h1 code { font-size: inherit; }
+h2 tt, h2 code { font-size: inherit; }
+h3 tt, h3 code { font-size: inherit; }
+h4 tt, h4 code { font-size: inherit; }
+h5 tt, h5 code { font-size: inherit; }
+h6 tt, h6 code { font-size: inherit; }
+h1 { padding-bottom: 0.3em; font-size: 2.25em; line-height: 1.2; border-bottom: 1px solid rgb(238, 238, 238); }
+h2 { padding-bottom: 0.3em; font-size: 1.75em; line-height: 1.225; border-bottom: 1px solid rgb(238, 238, 238); }
+h3 { font-size: 1.5em; line-height: 1.43; }
+h4 { font-size: 1.25em; }
+h5 { font-size: 1em; }
+h6 { font-size: 1em; color: rgb(119, 119, 119); }
+p, blockquote, ul, ol, dl, table { margin: 0.8em 0px; }
+li > ol, li > ul { margin: 0px; }
+hr { height: 2px; padding: 0px; margin: 16px 0px; background-color: rgb(231, 231, 231); border: 0px none; overflow: hidden; box-sizing: content-box; }
+body > h2:first-child { margin-top: 0px; padding-top: 0px; }
+body > h1:first-child { margin-top: 0px; padding-top: 0px; }
+body > h1:first-child + h2 { margin-top: 0px; padding-top: 0px; }
+body > h3:first-child, body > h4:first-child, body > h5:first-child, body > h6:first-child { margin-top: 0px; padding-top: 0px; }
+a:first-child h1, a:first-child h2, a:first-child h3, a:first-child h4, a:first-child h5, a:first-child h6 { margin-top: 0px; padding-top: 0px; }
+h1 p, h2 p, h3 p, h4 p, h5 p, h6 p { margin-top: 0px; }
+li p.first { display: inline-block; }
+ul, ol { padding-left: 30px; }
+ul:first-child, ol:first-child { margin-top: 0px; }
+ul:last-child, ol:last-child { margin-bottom: 0px; }
+blockquote { border-left: 4px solid rgb(223, 226, 229); padding: 0px 15px; color: rgb(119, 119, 119); }
+blockquote blockquote { padding-right: 0px; }
+table { padding: 0px; word-break: initial; }
+table tr { border-top: 1px solid rgb(223, 226, 229); margin: 0px; padding: 0px; }
+table tr:nth-child(2n), thead { background-color: rgb(248, 248, 248); }
+table tr th { font-weight: bold; border-width: 1px 1px 0px; border-top-style: solid; border-right-style: solid; border-left-style: solid; border-top-color: rgb(223, 226, 229); border-right-color: rgb(223, 226, 229); border-left-color: rgb(223, 226, 229); border-image: initial; border-bottom-style: initial; border-bottom-color: initial; text-align: left; margin: 0px; padding: 6px 13px; }
+table tr td { border: 1px solid rgb(223, 226, 229); text-align: left; margin: 0px; padding: 6px 13px; }
+table tr th:first-child, table tr td:first-child { margin-top: 0px; }
+table tr th:last-child, table tr td:last-child { margin-bottom: 0px; }
+.CodeMirror-gutters { border-right: 1px solid rgb(221, 221, 221); }
+.md-fences, code, tt { border: 1px solid rgb(223, 226, 229); background-color: rgb(248, 248, 248); border-radius: 3px; font-family: Consolas, "Liberation Mono", Courier, monospace; padding: 2px 4px 0px; font-size: 0.9em; }
+.md-fences { margin-bottom: 15px; margin-top: 15px; padding: 8px 1em 6px; }
+.md-task-list-item > input { margin-left: -1.3em; }
+@media screen and (min-width: 914px) {
+}
+@media print {
+  html { font-size: 13px; }
+  table, pre { break-inside: avoid; }
+  pre { word-wrap: break-word; }
+}
+.md-fences { background-color: rgb(248, 248, 248); }
+#write pre.md-meta-block { padding: 1rem; font-size: 85%; line-height: 1.45; background-color: rgb(247, 247, 247); border: 0px; border-radius: 3px; color: rgb(119, 119, 119); margin-top: 0px !important; }
+.mathjax-block > .code-tooltip { bottom: 0.375rem; }
+#write > h3.md-focus::before { left: -1.5625rem; top: 0.375rem; }
+#write > h4.md-focus::before { left: -1.5625rem; top: 0.285714rem; }
+#write > h5.md-focus::before { left: -1.5625rem; top: 0.285714rem; }
+#write > h6.md-focus::before { left: -1.5625rem; top: 0.285714rem; }
+.md-image > .md-meta { border-radius: 3px; font-family: Consolas, "Liberation Mono", Courier, monospace; padding: 2px 0px 0px 4px; font-size: 0.9em; color: inherit; }
+.md-tag { color: inherit; }
+.md-toc { margin-top: 20px; padding-bottom: 20px; }
+.sidebar-tabs { border-bottom: none; }
+#typora-quick-open { border: 1px solid rgb(221, 221, 221); background-color: rgb(248, 248, 248); }
+#typora-quick-open-item { background-color: rgb(250, 250, 250); border-color: rgb(254, 254, 254) rgb(229, 229, 229) rgb(229, 229, 229) rgb(238, 238, 238); border-style: solid; border-width: 1px; }
+#md-notification::before { top: 10px; }
+.on-focus-mode blockquote { border-left-color: rgba(85, 85, 85, 0.12); }
+header, .context-menu, .megamenu-content, footer { font-family: "Segoe UI", Arial, sans-serif; }
+.file-node-content:hover .file-node-icon, .file-node-content:hover .file-node-open-state { visibility: visible; }
+.mac-seamless-mode #typora-sidebar { background-color: var(--side-bar-bg-color); }
+.md-lang { color: rgb(180, 101, 77); }
+.html-for-mac .context-menu { --item-hover-bg-color: #E6F0FE; }
+
+
+
+
+
+ .typora-export p, .typora-export .footnote-line {white-space: normal;} 
+</style>
+</head>
+<body class='typora-export os-windows' >
+<div  id='write'  class = 'is-node'><h1><a name='header-n0' class='md-header-anchor '></a>给玉的教程：手机部署AI助手（基础理念篇）</h1><p><a href='justdoit.html'>下一步：实操</a></p><h2><a name='header-n2' class='md-header-anchor '></a>AI Agent 到底是个啥？</h2><p>想象你在一个全自动的厨房里，要做一道菜：</p><ul><li><p><strong>AI Agent</strong> 就是那个<strong>会自己动手的智能厨师</strong>。</p></li><li><p>你只需要喊一嗓子：“我想吃糖醋里脊！”</p></li><li><p>这个厨师会自己：</p><ul><li>想：先查菜谱（需要什么材料、步骤）</li><li>找：发现冰箱没有糖，就自己下个外卖单</li><li>做：按步骤切肉、调汁、下锅</li><li>上菜：端到你面前，告诉你做好了</li></ul></li></ul><p>所以，<strong>AI Agent = 一个能自己思考、使用工具、完成复杂任务的 AI 程序</strong>，而只不是你问一句它答一句的简单机器人。</p><h2><a name='header-n30' class='md-header-anchor '></a>下面是一些名词的解释：</h2><h3><a name='header-n31' class='md-header-anchor '></a>1. LLM（大语言模型 / 大脑）</h3><p>全称：Large Language Model</p><ul><li><strong>是什么</strong>：一个超级巨大、读过无数书本文章的 AI 大脑，能理解人话、编故事、写代码，也能按照指令思考。</li><li><strong>类比</strong>：就像一个上知天文下知地理，但<strong>不知道今天几点、没出过门的书呆子教授</strong>。他知识渊博，但需要你告诉他“现在发生了什么”以及“去网上搜一下”。</li><li><strong>作用</strong>：充当 Agent 的“大脑”，负责理解你的问题，决定下一步干什么。</li></ul><h3><a name='header-n44' class='md-header-anchor '></a>2. API Key（密钥 / 通行证）</h3><h4><a name='header-n45' class='md-header-anchor '></a>·API是什么？</h4><p>API全名为 Application Programming Interface，而 API 中文则是「应用程序介面」，是一种提供不同软件系统间互动的工具，定义了不同软件间的互动规范。 API 允许不同的应用程序、服务或系统之间能够共享信息与功能，以约定好的 API 接口实现互联互通。</p><p>简单来说，API提供了一组定义好的规则与协议，通过信息的传递，让使用者可以轻松整合与使用不同的服务，从而提高应用程序的功能与效能。</p><p><img src='https://segmentfault.com/img/remote/1460000045124008/view' alt='preview' referrerPolicy='no-referrer' /></p><h4><a name='header-n52' class='md-header-anchor '></a>API 例子 1：我、服务员（API）、厨师</h4><p>想象一下，当你走进一家餐厅就餐，<strong>「你」</strong>便是<strong>「用户」</strong>，这家<strong>「餐厅」</strong>就是<strong>「软件应用程序」</strong>。</p><p>你想点菜的时候，并不是直接告诉「厨师」，而是透过「服务员」转达你的需求; 而<strong>厨师相当于*</strong>*「后台」**，厨师接到订单后才会料理菜品，并由服务员将菜品传递给你。</p><p>在这个场景中，<strong>你不需要会炒菜、也不必与厨师沟通</strong>，只要透过<strong>服务员</strong>就能够<strong>如愿享有期待的菜品</strong>，而<strong>服务员</strong>承担的正是<strong>「API」</strong>的角色。</p><h4><a name='header-n59' class='md-header-anchor '></a>API 例子 2：我、提款机（API）、银行</h4><p>再举一个简单的例子。 当<strong>你</strong>需要领钱时，你会去<strong>提款机</strong>领钱，而非直接走进银行金库取用。</p><p>而从提款机提取现金时，你会透过提款机告诉银行你的需求，提款机再将需求传递给<strong>银行</strong>，银行系统操作后再将现金提供给你，提款机便充当了<strong>「API」</strong>的角色。</p><p>从以上的例子中我们不难发现<strong>有API的协助，用户无需知晓后台的运作模式，只要将需求告知API，API就能帮助用户得到想要的信息与功能</strong>，让资源可以<strong>更顺利地流通</strong>，并且能得到<strong>更高效地利用。</strong></p><p>——————————</p><h4><a name='header-n68' class='md-header-anchor '></a>·了解了什么是API，那么也就知道啥是API Key了！</h4><ul><li><p>API Key<strong>是什么</strong>：一串长长的字母数字组合，就像<strong>你家小区的门禁卡</strong>。（比如sk-kskblzdjd666……)</p></li><li><p><strong>类比</strong>：如果说提供API的地方是一间房间，那么API Key就是打开这间房间的门的钥匙！</p><p>​<span>	</span>！！注意！！ 一个钥匙只能开一个门，也就是说API Key和API是一一对应的，小心张冠李戴。</p></li></ul><p>&nbsp;</p><h2><a name='header-n80' class='md-header-anchor '></a>AI Agent的功能：</h2><h3><a name='header-n81' class='md-header-anchor '></a>功能 1：听懂模糊目标，自己分解任务</h3><ul><li><strong>普通机器人</strong>：你问“帮我安排周末”，它只会说“可以，但我要知道更多”。</li><li><strong>AI Agent</strong>：你说“我周末想去放松”，它自己会想：
+→ 放松可以看电影、爬山、泡温泉
+→ 我先查天气，下雨就不爬山
+→ 再查附近电影院排片和温泉馆评分
+→ 最后给你三个选项，问你选哪个。</li></ul><p><strong>类比</strong>：就像你交代助理“搞定周末出游”，助理自己订票、看天气、做攻略，而不是每个环节都来问你。</p><hr /><h3><a name='header-n96' class='md-header-anchor '></a>功能 2：能主动使用“工具”</h3><p>这是 Agent 和普通 AI 最大的区别。<strong>它不止有嘴，还有手</strong>。
+工具可以是：</p><ul><li>🔍 搜索引擎（查最新信息）</li><li>🧮 计算器（复杂计算）</li><li>📅 日历 API（读你日程）</li><li>✉️ 邮件 API（帮你发邮件）</li><li>🗺️ 地图 API（查路线）</li><li>📄 读取文件、数据库、表格</li></ul><p><strong>例子</strong>：你发一封邮件给 Agent：“帮我把这份 Excel 里所有金额加总，发邮件给老板。”
+它会自己：</p><ol start='' ><li>打开 Excel 计算总和</li><li>打开邮件工具</li><li>填上老板邮箱、金额结果</li><li>发送</li></ol><p><strong>类比</strong>：书呆子教授（LLM）有了智能手机、计算器、车钥匙这些“工具”，就能走出书房，真的去办事。</p><hr /><h3><a name='header-n138' class='md-header-anchor '></a>功能 3：有短期和长期记忆</h3><ul><li><strong>短期记忆</strong>：记住你<strong>这次对话</strong>里说过什么，不会转头就忘。
+比如：“我叫小明。” 后面你问“我叫什么？”它能答出来。</li><li><strong>长期记忆</strong>：可以给 Agent 外挂一个“笔记本”（数据库），它会自己往上记东西，下次对话还能想起来。
+比如：“记住我喜欢微辣的火锅。” 一个月后再问“给我推荐火锅”，它会自动避开麻辣。</li></ul><hr /><h3><a name='header-n149' class='md-header-anchor '></a>功能 4：能自我纠正，不断试错</h3><p>Agent 做任务不是一条直线走到底，而是<strong>边做边看，错了就换方法</strong>。
+流程就是咱们之前提过的 <strong>ReAct</strong>（思考→行动→观察→再思考）。</p><p><strong>例子</strong>：你让它查“最新的特斯拉股价”。</p><ul><li>它先搜“特斯拉股价”，发现返回的是昨天收盘价，不是最新的</li><li>然后它自动加关键词“实时行情”，再搜一遍</li><li>拿到数据，发现单位是美元，你在中国，它又自动换算成人民币告诉你</li></ul><p>这就是它“聪明”的地方：不只是执行命令，还会<strong>根据反馈调整行为</strong>。</p><hr /><h3><a name='header-n168' class='md-header-anchor '></a>功能 5：能串联多个步骤，完成一个复杂流程</h3><ol start='' ><li><p>你明早要上学，跟 Agent 说：
+<strong>&quot;帮我准备明天要带的东西，课表在手机备忘录里。&quot;</strong></p><p>Agent 会：</p><ol start='' ><li>打开备忘录，读到课表：数学、语文、体育、美术</li><li>判断：
+→ 数学要带课本、练习册、圆规
+→ 语文要带作业本、词典
+→ 体育要带运动服、球鞋
+→ 美术要带水彩笔、画纸</li><li>生成清单，发到你手环上：&quot;请把以下东西装进书包……&quot;</li><li>顺便提醒：&quot;明天有雨，记得带伞。&quot;（它自己查了天气）</li></ol></li></ol><p>全程不需要你再插手。</p><hr /><h3><a name='header-n196' class='md-header-anchor '></a>一张图总结：普通 AI vs AI Agent</h3><figure><table><thead><tr><th>能力</th><th>普通聊天机器人(比如豆包)</th><th>AI Agent</th></tr></thead><tbody><tr><td>能聊过去学过的知识</td><td>✅</td><td>✅</td></tr><tr><td>能上网查最新信息</td><td>❌（除非你手动复制给它）</td><td>✅ 自己搜</td></tr><tr><td>能用手机的计算器、发邮件、读文件</td><td>❌</td><td>✅</td></tr><tr><td>能记住你这周的聊天内容</td><td>❌</td><td>✅ 可配置</td></tr><tr><td>能分解复杂任务、自我纠错</td><td>❌</td><td>✅</td></tr><tr><td>能自己跑流程不步步提问</td><td>❌</td><td>✅</td></tr></tbody></table></figure><hr /><h3><a name='header-n227' class='md-header-anchor '></a>现实世界里，Agent 已经在干嘛？</h3><ul><li>💼 <strong>办公助理</strong>：自动筛选简历、安排会议、整理会议纪要</li><li>🛒 <strong>电商客服</strong>：不是回套话，而是真的进后台查你订单、帮你退款、改地址</li><li>💻 <strong>代码助手</strong>：你描述需求，它自己写代码→跑测试→修bug→部署到服务器</li><li>🏠 <strong>个人管家</strong>：控制智能家居，结合天气预报开关窗户、调节温度</li><li>📈 <strong>金融分析</strong>：自动抓财报、算指标、生成报告邮件给分析师</li></ul><hr /><h3><a name='header-n245' class='md-header-anchor '></a>那接下来……</h3><p>现在你知道了 Agent 能干什么，下一步你想了解什么？
+比如：</p><ul><li>🧠 它的大脑（LLM）到底是怎么“选择”用哪个工具的？</li><li>🔧 常见的工具有哪些，怎么自己造一个？</li><li>🛠️ 咱们是不是可以开始装环境，做一个会算数、能搜索的最简 Agent？</li></ul><p>你挑，我继续用最不晕的方式讲给你听～</p><p>&nbsp;</p><p>&nbsp;</p><hr /><h2><a name='header-n266' class='md-header-anchor '></a>🪙 Token 到底是什么？</h2><h6><a name='header-n267' class='md-header-anchor '></a>用一句话说：Token 就是把一句话切成的最小单元，AI 就是按这个单元来&quot;吃&quot;文字和&quot;吐&quot;文字的。</h6><hr /><h5><a name='header-n269' class='md-header-anchor '></a>🍕 先来个&quot;切披萨&quot;比喻</h5><p>想象你有一整个大披萨：</p><p>· 你没法一口吞掉整张披萨
+· 所以要切成小块
+· 每一口吃一块
+· 你吃披萨不是按&quot;厘米&quot;计价，而是按&quot;块&quot;</p><h5><a name='header-n277' class='md-header-anchor '></a>Token 就是这个&quot;块&quot;——</h5><p>· AI 阅读文字，不是一个字一个字地读，也不是一整句吞
+· 而是把句子切成小块，一块一块处理
+· 算钱、算长度，都按有多少个 Token</p><hr /><h5><a name='header-n283' class='md-header-anchor '></a>✂️ 英文怎么切？中文怎么切？</h5><p>英文通常是一个单词 ≈ 1～2 个 Token：</p><pre spellcheck="false" class="md-fences md-end-block contain-cm modeLoaded" lang=""><div class="CodeMirror cm-s-inner CodeMirror-wrap"><div style="overflow: hidden; position: relative; width: 3px; height: 0px; top: 4px; left: 4px;"><textarea autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="0" style="position: absolute; bottom: -1em; padding: 0px; width: 1000px; height: 1em; outline: none;"></textarea></div><div class="CodeMirror-scrollbar-filler" cm-not-content="true"></div><div class="CodeMirror-gutter-filler" cm-not-content="true"></div><div class="CodeMirror-scroll" tabindex="-1"><div class="CodeMirror-sizer" style="margin-left: 0px; margin-bottom: 0px; border-right-width: 0px; padding-right: 0px; padding-bottom: 0px;"><div style="position: relative; top: 0px;"><div class="CodeMirror-lines" role="presentation"><div role="presentation" style="position: relative; outline: none;"><div class="CodeMirror-measure"></div><div class="CodeMirror-measure"></div><div style="position: relative; z-index: 1;"></div><div class="CodeMirror-code" role="presentation"><div class="CodeMirror-activeline" style="position: relative;"><div class="CodeMirror-activeline-background CodeMirror-linebackground"></div><div class="CodeMirror-gutter-background CodeMirror-activeline-gutter" style="left: 0px; width: 0px;"></div><pre class=" CodeMirror-line " role="presentation"><span role="presentation" style="padding-right: 0.1px;">"I love AI" </span></pre></div><pre class=" CodeMirror-line " role="presentation"><span role="presentation" style="padding-right: 0.1px;">→ 切出来大约是: "I", " love", " AI" &nbsp;  （3 个 token）</span></pre></div></div></div></div></div><div style="position: absolute; height: 0px; width: 1px; border-bottom: 0px solid transparent; top: 54px;"></div><div class="CodeMirror-gutters" style="display: none; height: 54px;"></div></div></div></pre><p>中文通常一个字 ≈ 1～2 个 Token（常用字一个就够了）：</p><pre spellcheck="false" class="md-fences md-end-block contain-cm modeLoaded" lang=""><div class="CodeMirror cm-s-inner CodeMirror-wrap"><div style="overflow: hidden; position: relative; width: 3px; height: 0px; top: 4px; left: 4px;"><textarea autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="0" style="position: absolute; bottom: -1em; padding: 0px; width: 1000px; height: 1em; outline: none;"></textarea></div><div class="CodeMirror-scrollbar-filler" cm-not-content="true"></div><div class="CodeMirror-gutter-filler" cm-not-content="true"></div><div class="CodeMirror-scroll" tabindex="-1"><div class="CodeMirror-sizer" style="margin-left: 0px; margin-bottom: 0px; border-right-width: 0px; padding-right: 0px; padding-bottom: 0px;"><div style="position: relative; top: 0px;"><div class="CodeMirror-lines" role="presentation"><div role="presentation" style="position: relative; outline: none;"><div class="CodeMirror-measure"><pre><span>xxxxxxxxxx</span></pre></div><div class="CodeMirror-measure"></div><div style="position: relative; z-index: 1;"></div><div class="CodeMirror-code" role="presentation"><div class="CodeMirror-activeline" style="position: relative;"><div class="CodeMirror-activeline-background CodeMirror-linebackground"></div><div class="CodeMirror-gutter-background CodeMirror-activeline-gutter" style="left: 0px; width: 0px;"></div><pre class=" CodeMirror-line " role="presentation"><span role="presentation" style="padding-right: 0.1px;">"我爱人工智能"</span></pre></div><pre class=" CodeMirror-line " role="presentation"><span role="presentation" style="padding-right: 0.1px;">→ 切出来可能是: "我", "爱", "人工智能" &nbsp; （3 个 token）</span></pre></div></div></div></div></div><div style="position: absolute; height: 0px; width: 1px; border-bottom: 0px solid transparent; top: 54px;"></div><div class="CodeMirror-gutters" style="display: none; height: 54px;"></div></div></div></pre><p>有些词高频出现，比如 &quot;the&quot;、&quot;是&quot;、&quot;我&quot;，它们单独就是一个 Token。
+有些生僻词可能会被切成好几块。</p><hr /><h5><a name='header-n294' class='md-header-anchor '></a>💰 为什么关心 Token？</h5><p>因为现在的大模型都是按 Token 计费的，吃进去算一次钱，吐出来再算一次。</p><p>比如你问一个 AI Agent：
+&quot;帮我查今天天气&quot;</p><p>这 7 个字大概切成 10 个左右的 Token（输入）。
+AI 脑子转了之后，回复你一段 50 个字的话，大概 70 个左右的 Token（输出）。</p><h5><a name='header-n303' class='md-header-anchor '></a>很多模型服务（包括我们之后要用的 Groq）给免费额度就是按 Token 算的，比如每分钟最多吃多少 Token、吐多少 Token。</h5><hr /><h5><a name='header-n305' class='md-header-anchor '></a>🧮 一张表给你直观感受</h5><p>内容 大约 Token 数
+&quot;你好&quot; 2～3
+&quot;帮我写一篇 800 字作文&quot; 7～10
+一整本《三体》 约 70 万～80 万
+跟 AI 聊 10 分钟 输入 + 输出合计约 2000～5000</p><hr /><h5><a name='header-n313' class='md-header-anchor '></a>🎯 记住这三句话就够了</h5><ol start='' ><li>Token = AI 处理文字的最小&quot;块&quot;</li><li>中英文都会被切，通常 1 个字/词 ≈ 1～2 个 Token</li><li>免费额度、收费、速度限制，都是按 Token 算的</li></ol><hr /><p>&nbsp;</p><h2><a name='header-n327' class='md-header-anchor '></a>什么是&quot;角色&quot;？</h2><hr /><h3><a name='header-n329' class='md-header-anchor '></a>🎭 模型 ≠ 角色，它们是两个完全不同的东西</h3><h4><a name='header-n330' class='md-header-anchor '></a>一句话结论：模型是&quot;谁的脑子&quot;，角色是&quot;谁的性格/人设&quot;。换了模型，等于换了一个脑子，但那个角色的性格还在。</h4><hr /><h5><a name='header-n332' class='md-header-anchor '></a>🧠 👗 用&quot;演员换人&quot;来比喻</h5><p>想象一个电影系列，比如《蝙蝠侠》：</p><p>· 角色：蝙蝠侠——黑暗、正义、有钱、低沉嗓音、晚上出门（这是设定）
+· 演员：克里斯蒂安·贝尔、本·阿弗莱克、罗伯特·帕丁森（这是不同模型）</p><p>换一个演员，蝙蝠侠这个角色还在——他依然是蝙蝠侠，还是那个性格，那套装备，那些原则。
+但是：</p><p>· 贝尔演的蝙蝠侠，声音特别低沉
+· 大本演的蝙蝠侠，体型更壮更愤怒
+· 帕丁森演的蝙蝠侠，更忧郁更年轻</p><h5><a name='header-n345' class='md-header-anchor '></a>角色没变，但味道不一样。</h5><hr /><h5><a name='header-n347' class='md-header-anchor '></a>🤖 在 AI 世界里</h5><p>角色 (Character / Persona / System Prompt)
+= 你给 AI 的&quot;人设说明书&quot;：</p><p>&quot;你是一只可爱的小猫娘，说话结尾要加&#39;喵&#39;，喜欢吃鱼，怕狗。&quot;</p><p>这是一段文字指令，告诉 AI&quot;你现在是谁、怎么说话、什么性格&quot;。</p><h5><a name='header-n355' class='md-header-anchor '></a>模型 (Model)</h5><h5><a name='header-n356' class='md-header-anchor '></a>= 运行这个角色的&quot;大脑&quot;：</h5><p>Llama 3、GPT-4、DeepSeek、通义千问……这些都是不同的模型。</p><hr /><h5><a name='header-n360' class='md-header-anchor '></a>🔄 换了模型之后，角色还是她吗？</h5><h5><a name='header-n361' class='md-header-anchor '></a>人设还是那个人设，但表现会变。</h5><p>场景 结果
+同一角色 + 同一个模型 每次性格一致，你就是跟她聊天
+同一角色 + 换另一个模型 她还是按那个人设说话，但&quot;情商&quot;、&quot;文风&quot;、&quot;知识量&quot;可能变了
+换角色 + 同一模型 脑子还是那个脑子，但说话方式完全不一样</p><hr /><h5><a name='header-n368' class='md-header-anchor '></a>☕ 用咖啡店再来一遍</h5><h5><a name='header-n369' class='md-header-anchor '></a>· 角色：一个温柔、细心、记得你口味的女店员</h5><h5><a name='header-n370' class='md-header-anchor '></a>· 模型：不同的人来扮演这个店员</h5><p>如果今天换了一个新店员（换模型），但你告诉他&quot;你是这个咖啡店的店员，要温柔细心，记住老客人喝什么&quot;（给人设），他依然会努力按这个演。</p><p>但：</p><p>· 可能上一个店员记忆力特别好（模型强），你一进门就知道大杯美式
+· 新店员可能忘了一次（模型弱一点），但人设还是那个温柔细心的样子</p><hr /><h5><a name='header-n379' class='md-header-anchor '></a>⚠️ 一个很重要的点</h5><h5><a name='header-n380' class='md-header-anchor '></a>角色不是&quot;她&quot;，AI 没有自我。</h5><h5><a name='header-n381' class='md-header-anchor '></a>它只是一个按人设指令表演的程序，你没有跟任何&quot;人&quot;建立关系。</h5><p>如果你用同一个平台，存了同样的角色设定和聊天记录，换模型后她会&quot;看起来&quot;还是同一个她，因为：</p><p>· 人设文字没变（小猫娘还是小猫娘）
+· 历史聊天记录还在（她知道你们聊过什么）</p><p>但如果模型能力不同，你可能会觉得&quot;她今天怪怪的&quot;，这就对了——脑子换了嘛。</p><hr /><h5><a name='header-n390' class='md-header-anchor '></a>🎯 总结成一句话</h5><h5><a name='header-n391' class='md-header-anchor '></a>模型 = 谁来演</h5><h5><a name='header-n392' class='md-header-anchor '></a>角色 = 演的是谁</h5><h5><a name='header-n393' class='md-header-anchor '></a>换模型 ≠ 换角色，但角色的表现会变。</h5><hr /><p>&nbsp;</p><p>————————————</p><p>上面很多内容是来自小D老师的亲口教学</p><p>&nbsp;</p><h1><a name='header-n418' class='md-header-anchor '></a><a href='justdoit.html'>下一步：实操</a></h1></div>
+</body>
+</html>
