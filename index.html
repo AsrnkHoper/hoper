@@ -1,27 +1,1280 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HOPER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Eye → Space (ASCII)</title>
 <style>
-  body, html {
-    margin: 0;
-    padding: 0;
-    height: 100%;
+  html, body { margin: 0; height: 100%; background: #010203; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; display: block; }
+  #status {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    color: #7f9bb0; font: 14px/1.7 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    text-align: center; letter-spacing: .04em; z-index: 2;
   }
-  .responsive-background {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    background-image: url('whereru.jpg'); /* 替换为你的图片路径 */
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+  #hint {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    color: #263440; font: 11px ui-monospace, monospace; letter-spacing: .08em;
+    user-select: none; pointer-events: none; z-index: 2;
   }
 </style>
 </head>
 <body>
-<div class="responsive-background"></div>
+<div id="status">Preparing textures…</div>
+<canvas id="cv"></canvas>
+<div id="hint">R 重播 · 空格 暂停</div>
+<script>
+"use strict";
+
+const canvas = document.getElementById("cv");
+const ctx = canvas.getContext("2d", { alpha: false });
+const statusEl = document.getElementById("status");
+
+const SS = 2;
+const MAX_CELLS = 2000;
+
+const T_OPEN = 0.9;
+const T_OPEN_D = 2.4;
+const T_BLINK = 4.0;
+const T_Z0 = 5.4;
+const T_ZD = 28.0;
+const ZEND = 14.0;
+const T_SPACE = T_Z0 + T_ZD;
+const T_HEART = T_Z0 + 3.5;
+const T_HEART_D = 26.0;
+
+const WO = 0.78;
+const HU = 0.30, HL = 0.20;
+const RI = 0.27;
+const RP0 = 0.098;
+const GS0 = 0.085;
+
+const RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+const NR = RAMP.length - 1;
+const CIDX = {};
+for (let i = 0; i < RAMP.length; i++) CIDX[RAMP[i]] = i;
+
+const NA = 4096;
+const NS = 3200;
+
+/* ============================================================
+   HOPER 参数
+   ============================================================ */
+const HOPER_GLYPHS = [
+  ["10001","10001","10001","11111","10001","10001","10001"], // H
+  ["01110","10001","10001","10001","10001","10001","01110"], // O
+  ["11110","10001","10001","11110","10000","10000","10000"], // P
+  ["11111","10000","10000","11110","10000","10000","11111"], // E
+  ["11110","10001","10001","11110","10100","10010","10001"]  // R
+];
+const HOPER_START      = 2.4;
+const HOPER_LETTER_DELAY = 0.12;
+const HOPER_LETTER_FADE  = 1.0;
+const HOPER_OUT_START  = T_Z0 + 1.0;   // 6.4
+const HOPER_OUT_DUR    = 1.8;          // 到 8.2 完全消失
+
+let HOPER_MASK = new Float32Array(0);
+
+/* ============================================================
+   数学
+   ============================================================ */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function ss(a, b, x) {
+  let t = (x - a) / (b - a);
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return t * t * (3 - 2 * t);
+}
+function ease(t) {
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return t * t * (3 - 2 * t);
+}
+function zp(t) { return ease((t - T_Z0) / T_ZD); }
+function mix(a, b, k) { return a + (b - a) * k; }
+function clip01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+function rand2d(rng, g) {
+  const a = new Float32Array(g * g);
+  for (let i = 0; i < a.length; i++) a[i] = rng();
+  return a;
+}
+function up2(b, g, n) {
+  const i0 = new Int32Array(n), i1 = new Int32Array(n), f = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const idx = (k * g) / n;
+    const fl = Math.floor(idx);
+    i0[k] = fl % g;
+    i1[k] = (i0[k] + 1) % g;
+    let ff = idx - fl;
+    f[k] = ff * ff * (3 - 2 * ff);
+  }
+  const t = new Float32Array(g * n);
+  for (let r = 0; r < g; r++) {
+    const ro = r * g;
+    for (let k = 0; k < n; k++) {
+      t[r * n + k] = b[ro + i0[k]] * (1 - f[k]) + b[ro + i1[k]] * f[k];
+    }
+  }
+  const out = new Float32Array(n * n);
+  for (let r = 0; r < n; r++) {
+    const r0 = i0[r] * n, r1 = i1[r] * n, fr = f[r];
+    const o = r * n;
+    for (let c = 0; c < n; c++) out[o + c] = t[r0 + c] * (1 - fr) + t[r1 + c] * fr;
+  }
+  return out;
+}
+function normArr(a, k) {
+  k = k || 4.0;
+  const n = a.length;
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += a[i];
+  mean /= n;
+  let v = 0;
+  for (let i = 0; i < n; i++) { const d = a[i] - mean; v += d * d; }
+  const std = Math.sqrt(v / n);
+  const out = new Float32Array(n);
+  const den = std * k + 1e-9;
+  for (let i = 0; i < n; i++) out[i] = clip01(0.5 + (a[i] - mean) / den);
+  return out;
+}
+function tex2d(rng, n, grids) {
+  const out = new Float32Array(n * n);
+  let amp = 1.0;
+  for (let gi = 0; gi < grids.length; gi++) {
+    const g = grids[gi];
+    const up = up2(rand2d(rng, g), g, n);
+    for (let i = 0; i < out.length; i++) out[i] += amp * up[i];
+    amp *= 0.55;
+  }
+  return normArr(out, 4.0);
+}
+function noise1d(rng, n, g) {
+  const base = new Float32Array(g);
+  for (let i = 0; i < g; i++) base[i] = rng();
+  const out = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const idx = (k * g) / n;
+    const fl = Math.floor(idx);
+    const i0 = fl % g;
+    const i1 = (i0 + 1) % g;
+    let f = idx - fl;
+    f = f * f * (3 - 2 * f);
+    out[k] = base[i0] * (1 - f) + base[i1] * f;
+  }
+  return out;
+}
+function combine3(a, wa, b, wb, c, wc) {
+  const out = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) out[i] = a[i] * wa + b[i] * wb + c[i] * wc;
+  return out;
+}
+function bil(tex, n, u, v) {
+  const u0 = Math.floor(u), v0 = Math.floor(v);
+  const fu = u - u0, fv = v - v0;
+  let i0 = u0 % n; if (i0 < 0) i0 += n;
+  let j0 = v0 % n; if (j0 < 0) j0 += n;
+  const i1 = (i0 + 1) % n, j1 = (j0 + 1) % n;
+  const r0 = j0 * n, r1 = j1 * n;
+  const a = tex[r0 + i0] * (1 - fu) + tex[r0 + i1] * fu;
+  const b = tex[r1 + i0] * (1 - fu) + tex[r1 + i1] * fu;
+  return a * (1 - fv) + b * fv;
+}
+
+/* ============================================================
+   全局
+   ============================================================ */
+let TS, TG, TW, TV, TV2;
+let A1, A2, A3, A4;
+let SX, SY, SD, SB, SCOL, SPH, SF;
+
+let CW, CH, ROWS, COLS, W, H, GW, GH;
+let XA, YA, RSA, XC, YC, RSC, HSC;
+let FONT_STR = "";
+let VW = 0, VH = 0, DPR = 1;
+
+const streaks = [];
+const S = { last: 0.0, next_shoot: 1.0e9, comet: false };
+let prnd;
+const GZ = [[0, 0, 0]];
+const UP_L = [], LO_L = [];
+
+let texturesReady = false;
+
+/* ============================================================
+   HOPER 叠加 —— 关键改造：冷白文字 + 周围压暗
+   ============================================================ */
+function hoperIsEdge(glyph, r, c) {
+  const n = [[-1,0],[1,0],[0,-1],[0,1]];
+  for (let i = 0; i < 4; i++) {
+    const rr = r + n[i][0], cc = c + n[i][1];
+    if (rr < 0 || rr >= 7 || cc < 0 || cc >= 5) return true;
+    if (glyph[rr][cc] === "0") return true;
+  }
+  return false;
+}
+
+function applyHoperText(cells, t) {
+  if (t < HOPER_START) return;
+
+  let globalFade = 1.0;
+  if (t > HOPER_OUT_START) {
+    const f = (t - HOPER_OUT_START) / HOPER_OUT_DUR;
+    if (f >= 1) return;
+    globalFade = 1 - ease(f);
+  }
+
+  const total = ROWS * COLS;
+  if (HOPER_MASK.length !== total) HOPER_MASK = new Float32Array(total);
+  else HOPER_MASK.fill(0);
+
+  /* 文字块尺寸：略窄略矮，位置略上移，避开下巴区域 */
+  const textW = Math.min(COLS * 0.50, 46);
+  const textH = Math.min(ROWS * 0.28, 10);
+  const gap = Math.max(0.6, textW * 0.015);
+  const letterW = (textW - gap * 4) / 5;
+
+  const x0 = (COLS - textW) / 2;
+  const y0 = (ROWS - textH) / 2 - ROWS * 0.04;
+
+  const pulse = 1.0 + 0.10 * Math.sin(t * 2.0);
+
+  const sweepPhase = t - (HOPER_START + 2 * HOPER_LETTER_DELAY + HOPER_LETTER_FADE);
+  const sweepX = sweepPhase > 0 ? ((sweepPhase * 0.4) % 1.4) - 0.2 : -1;
+
+  for (let li = 0; li < 5; li++) {
+    const tStart = HOPER_START + Math.abs(li - 2) * HOPER_LETTER_DELAY;
+    const rawAppear = (t - tStart) / HOPER_LETTER_FADE;
+    if (rawAppear <= 0) continue;
+    const ap = ease(Math.min(1, rawAppear));
+
+    const lx0 = x0 + li * (letterW + gap);
+    const glyph = HOPER_GLYPHS[li];
+
+    const cStart = Math.max(0, Math.floor(lx0) - 2);
+    const cEnd = Math.min(COLS, Math.ceil(lx0 + letterW) + 2);
+    const rStart = Math.max(0, Math.floor(y0) - 2);
+    const rEnd = Math.min(ROWS, Math.ceil(y0 + textH) + 2);
+
+    for (let r = rStart; r < rEnd; r++) {
+      for (let c = cStart; c < cEnd; c++) {
+        const u = (c + 0.5 - lx0) / letterW * 5;
+        const v = (r + 0.5 - y0) / textH * 7;
+        if (u < 0 || u >= 5 || v < 0 || v >= 7) continue;
+        const iu = Math.floor(u);
+        const iv = Math.floor(v);
+        if (glyph[iv][iu] !== "1") continue;
+
+        let sweepBoost = 0;
+        if (sweepX >= -0.2 && sweepX <= 1.2) {
+          const uNorm = (c + 0.5 - x0) / textW;
+          const d = uNorm - sweepX;
+          sweepBoost = Math.exp(-d * d * 60) * 0.9;
+        }
+
+        const edge = hoperIsEdge(glyph, iv, iu);
+        const core = edge ? 0.6 : 1.0;
+        const b = (ap * pulse * core + sweepBoost) * globalFade;
+        const i = r * COLS + c;
+        if (b > HOPER_MASK[i]) HOPER_MASK[i] = b;
+      }
+    }
+  }
+
+  /* 合成：文字区域冷白高亮 + 周围压暗形成聚光 */
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c;
+      const i3 = i * 3;
+      const b = HOPER_MASK[i];
+
+      if (b > 0) {
+        /* 内部更亮、边缘稍暗，形成立体字形 */
+        const bright = Math.pow(b, 0.8);
+        /* 冷白偏蓝，和蓝色虹膜同色系但亮得多 */
+        cells[i3]     = Math.min(1.8, cells[i3]     * 0.28 + 1.10 * bright);
+        cells[i3 + 1] = Math.min(1.8, cells[i3 + 1] * 0.28 + 1.14 * bright);
+        cells[i3 + 2] = Math.min(1.8, cells[i3 + 2] * 0.28 + 1.20 * bright);
+      } else {
+        /* 邻域光晕 + 背景压暗 */
+        let gsum = 0;
+        for (let dr = -2; dr <= 2; dr++) {
+          const rr = r + dr;
+          if (rr < 0 || rr >= ROWS) continue;
+          for (let dc = -2; dc <= 2; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const cc = c + dc;
+            if (cc < 0 || cc >= COLS) continue;
+            const nb = HOPER_MASK[rr * COLS + cc];
+            if (nb <= 0) continue;
+            const d2 = dr * dr + dc * dc;
+            gsum += nb * Math.exp(-d2 * 0.35);
+          }
+        }
+        if (gsum > 0) {
+          /* 紧邻文字的背景更暗，远一些逐渐恢复 */
+          const darken = Math.min(0.55, gsum * 0.20) * globalFade;
+          const glow   = gsum * 0.10 * globalFade;
+          cells[i3]     = Math.min(1.8, cells[i3]     * (1 - darken) + 0.30 * glow);
+          cells[i3 + 1] = Math.min(1.8, cells[i3 + 1] * (1 - darken) + 0.45 * glow);
+          cells[i3 + 2] = Math.min(1.8, cells[i3 + 2] * (1 - darken) + 0.70 * glow);
+        }
+      }
+    }
+  }
+}
+
+/* ============================================================
+   纹理
+   ============================================================ */
+function initTextures() {
+  const rng = mulberry32(5);
+
+  TS = tex2d(rng, 1024, [6, 20, 64, 200]);
+  TG = tex2d(rng, 1024, [8, 24, 64, 160]);
+
+  TW = new Float32Array(512 * 512);
+  for (let i = 0; i < TW.length; i++) TW[i] = rng();
+
+  const tv = tex2d(rng, 512, [5, 12, 30]);
+  TV = new Float32Array(tv.length);
+  for (let i = 0; i < tv.length; i++) TV[i] = 1 - Math.abs(2 * tv[i] - 1);
+
+  const tv2 = tex2d(rng, 512, [3, 7, 16]);
+  TV2 = new Float32Array(tv2.length);
+  for (let i = 0; i < tv2.length; i++) TV2[i] = 1 - Math.abs(2 * tv2[i] - 1);
+
+  A1 = normArr(combine3(noise1d(rng, NA, 900), 0.5,
+                        noise1d(rng, NA, 300), 0.3,
+                        noise1d(rng, NA, 120), 0.2), 3.0);
+  A2 = normArr(combine3(noise1d(rng, NA, 700), 0.5,
+                        noise1d(rng, NA, 200), 0.3,
+                        noise1d(rng, NA, 80), 0.2), 3.0);
+  A3 = normArr(noise1d(rng, NA, 13), 3.0);
+  A4 = normArr(noise1d(rng, NA, 48), 3.0);
+
+  SX = new Float32Array(NS); SY = new Float32Array(NS);
+  SD = new Float32Array(NS); SB = new Float32Array(NS);
+  SCOL = new Float32Array(NS * 3);
+  SPH = new Float32Array(NS); SF = new Float32Array(NS);
+
+  for (let i = 0; i < NS; i++) {
+    SX[i] = rng() * 2 - 1;
+    SY[i] = rng() * 2 - 1;
+    SD[i] = 0.06 + rng() * 0.94;
+    SB[i] = 0.10 + 0.90 * Math.pow(rng(), 3.5);
+  }
+  for (let i = 0; i < NS; i++) {
+    const tm = rng();
+    const k = Math.pow(tm, 1.5);
+    SCOL[i * 3]     = mix(0.70, 1.00, k);
+    SCOL[i * 3 + 1] = mix(0.82, 0.80, k);
+    SCOL[i * 3 + 2] = mix(1.00, 0.55, k);
+  }
+  for (let i = 0; i < NS; i++) {
+    SPH[i] = rng() * 6.28;
+    SF[i] = 1.0 + rng() * 2.5;
+  }
+
+  GZ.length = 0;
+  GZ.push([0, 0, 0]);
+  const gr = mulberry32(4);
+  let tc = 1.7;
+  while (tc < 40) {
+    GZ.push([tc, gr() * 0.09 - 0.045, gr() * 0.042 - 0.022]);
+    tc += 0.9 + gr() * 1.5;
+  }
+
+  UP_L.length = 0;
+  const lr = mulberry32(21);
+  const NUP = 44;
+  for (let i = 0; i < NUP; i++) UP_L.push([-0.92 + (1.84 * i) / (NUP - 1), 0.92 + lr() * 0.16]);
+  LO_L.length = 0;
+  const NLO = 20;
+  for (let i = 0; i < NLO; i++) LO_L.push([-0.70 + (1.40 * i) / (NLO - 1), 0.90 + lr() * 0.20]);
+
+  prnd = mulberry32(9);
+  texturesReady = true;
+}
+
+/* ============================================================
+   布局
+   ============================================================ */
+function computeLayout() {
+  VW = window.innerWidth;
+  VH = window.innerHeight;
+
+  const base = 100;
+  ctx.font = `bold ${base}px "Cascadia Mono","Consolas","Courier New","DejaVu Sans Mono",monospace`;
+  const cwPerPx = ctx.measureText("M").width / base;
+  const chPerPx = 1.18;
+  const ratio = cwPerPx / chPerPx;
+
+  const wMin = Math.sqrt(VH * VW * ratio / MAX_CELLS);
+  const cwChar = wMin;
+  const chChar = cwChar / ratio;
+
+  const cols = Math.max(8, Math.floor(VW / cwChar / 2) * 2);
+  const rows = Math.max(8, Math.floor(VH / chChar / 2) * 2);
+
+  const cw = VW / cols;
+  const ch = VH / rows;
+  const fontSize = Math.min(ch / chPerPx, cw / cwPerPx);
+
+  return { cols, rows, cw, ch, fontSize };
+}
+
+function applyLayout(L) {
+  CW = L.cw; CH = L.ch;
+  ROWS = L.rows; COLS = L.cols;
+  W = COLS * CW; H = ROWS * CH;
+  GW = COLS * SS; GH = ROWS * SS;
+
+  FONT_STR = `bold ${L.fontSize.toFixed(2)}px "Cascadia Mono","Consolas","Courier New","DejaVu Sans Mono",monospace`;
+
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(VW * DPR);
+  canvas.height = Math.round(VH * DPR);
+  canvas.style.width = VW + "px";
+  canvas.style.height = VH + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = FONT_STR;
+
+  XA = new Float32Array(GH * GW);
+  YA = new Float32Array(GH * GW);
+  RSA = new Float32Array(GH * GW);
+
+  for (let r = 0; r < GH; r++) {
+    const y = ((r + 0.5) * (CH / SS) - H / 2) / H;
+    const ro = r * GW;
+    for (let c = 0; c < GW; c++) {
+      const x = ((c + 0.5) * (CW / SS) - W / 2) / H;
+      XA[ro + c] = x;
+      YA[ro + c] = y;
+      RSA[ro + c] = Math.sqrt(x * x + y * y);
+    }
+  }
+
+  XC = new Float32Array(ROWS * COLS);
+  YC = new Float32Array(ROWS * COLS);
+  RSC = new Float32Array(ROWS * COLS);
+  HSC = new Float32Array(ROWS * COLS);
+
+  for (let r = 0; r < ROWS; r++) {
+    const y = ((r + 0.5) * CH - H / 2) / H;
+    const ro = r * COLS;
+    for (let c = 0; c < COLS; c++) {
+      const x = ((c + 0.5) * CW - W / 2) / H;
+      XC[ro + c] = x;
+      YC[ro + c] = y;
+      RSC[ro + c] = Math.sqrt(x * x + y * y);
+      let h = (Math.imul(r, 73856093) ^ Math.imul(c, 19349663) ^ 0x5bd1e995) >>> 0;
+      HSC[ro + c] = (h % 1009) / 1009.0;
+    }
+  }
+}
+
+function resetWorld() {
+  S.last = 0.0;
+  S.next_shoot = 1.0e9;
+  S.comet = false;
+  streaks.length = 0;
+  if (SD) {
+    const rng = mulberry32(5);
+    for (let i = 0; i < NS; i++) SD[i] = 0.06 + rng() * 0.94;
+  }
+}
+
+/* ============================================================
+   时间驱动
+   ============================================================ */
+function blinkC(t, tb) {
+  tb = tb === undefined ? T_BLINK : tb;
+  const d = t - tb;
+  if (d < 0 || d > 0.36) return 0.0;
+  if (d < 0.09) return ease(d / 0.09);
+  if (d < 0.12) return 1.0;
+  return 1 - ease((d - 0.12) / 0.24);
+}
+function lidOpen(t) {
+  let k = ease((t - T_OPEN) / T_OPEN_D);
+  k = k * (1 + 0.035 * Math.sin(Math.PI * k));
+  return Math.min(1.0, k) * (1 - 0.985 * blinkC(t));
+}
+function gaze(t) {
+  let prevX = 0, prevY = 0, curX = 0, curY = 0, te = 0.0;
+  for (let i = 0; i < GZ.length; i++) {
+    const g = GZ[i];
+    if (g[0] <= t) { prevX = curX; prevY = curY; curX = g[1]; curY = g[2]; te = g[0]; }
+    else break;
+  }
+  const k = ease((t - te) / 0.09);
+  let gx = prevX + (curX - prevX) * k;
+  let gy = prevY + (curY - prevY) * k;
+  gx += 0.003 * Math.sin(t * 1.3);
+  gy += 0.002 * Math.sin(t * 1.1 + 1);
+  const amp = 1 - ease((t - T_Z0) / 2.5);
+  gy -= 0.03 * blinkC(t);
+  return [gx * amp, gy * amp];
+}
+function lidEdgesScalar(u0, ou) {
+  const s = u0 / WO;
+  const wu = s < -0.12 ? 0.88 : 1.12;
+  const cu = Math.pow(Math.max(0, 1 - Math.pow((s + 0.12) / wu, 2)), 0.8);
+  const cl = Math.pow(Math.max(0, 1 - Math.pow(s - 0.08, 2)), 0.9);
+  const vc = 0.03 * cl;
+  const vl = vc + (HL * cl - vc) * (0.35 + 0.65 * ou);
+  const vu = vl + (-HU * cu - vl) * ou;
+  return [vu, vl, cu, cl];
+}
+
+/* ============================================================
+   心形星云
+   ============================================================ */
+function heartNebula(xs, ys, sz, hm, t, out, k) {
+  const hx = xs / sz;
+  const hy = -ys / sz;
+
+  const nC = bil(TG, 1024, hx * 16 + 400, hy * 16 + 100);
+  const nD = bil(TG, 1024, hx * 16 + 90, hy * 16 + 530);
+  const nA = bil(TG, 1024, hx * 42 + 300, hy * 42 + 700 + t * 0.8);
+  const nB = bil(TG, 1024, hx * 110 + 80, hy * 110 + 200);
+
+  const wob = 1 - 0.65 * hm;
+  const hxw = hx + wob * 0.40 * (nC - 0.5) + 0.05 * (nA - 0.5);
+  const hyw = hy + wob * 0.40 * (nD - 0.5) + 0.05 * (nA - 0.5);
+
+  const qc = Math.sqrt(hxw * hxw + hyw * hyw) / 0.80 - 1.0;
+  const hyh = hyw + 0.12;
+  const fh = Math.pow(hxw * hxw + hyh * hyh - 1.0, 3) - hxw * hxw * hyh * hyh * hyh;
+  const qh = 0.5 * Math.cbrt(fh);
+  const q = qc * (1 - hm) + qh * hm;
+
+  const ins = clip01(-q / (0.80 - 0.35 * hm));
+  const kf = 3.0 + 2.5 * hm;
+  const body = q < 0 ? 0.50 + 0.50 * Math.sqrt(ins)
+                     : Math.exp(-Math.min(Math.max(q, 0), 10) * kf) * 0.50;
+  const tex = 1 + (0.62 + 0.80 * nB - 1) * 0.8;
+
+  const ik = Math.pow(ins, 0.8);
+  const hr = mix(0.92, 1.00, ik);
+  const hg = mix(0.16, 0.58, ik);
+  const hb = mix(0.40, 0.78, ik);
+
+  let cr = body * tex * hr;
+  let cg = body * tex * hg;
+  let cb = body * tex * hb;
+
+  const halo = Math.exp(-Math.min(Math.max(q, 0), 10) * 1.6) * 0.20 * (0.5 + nA) * (q > 0 ? 1 : 0);
+  cr += halo * 0.78; cg += halo * 0.10; cb += halo * 0.30;
+
+  const rim = Math.exp(-Math.pow((q + 0.04) / 0.14, 2));
+  const rid = clip01((bil(TV, 512, hxw * 120 + 50, hyw * 120 + 300 + t * 0.6) - 0.86) * 7);
+  const rf = rim * (0.20 + 0.9 * rid) * (0.5 + nA);
+  cr += rf * 0.95; cg += rf * 0.16; cb += rf * 0.34;
+
+  const r2 = rid * Math.min(Math.max(-q, 0), 1) * 0.25;
+  cr += r2 * 0.95; cg += r2 * 0.16; cb += r2 * 0.34;
+
+  out[k]     += cr;
+  out[k + 1] += cg;
+  out[k + 2] += cb;
+}
+
+/* ============================================================
+   眼睛场景（蓝色虹膜）
+   ============================================================ */
+function eyeScene(t, z, ou, gx, gy, Rp, sp, img, pm) {
+  const iz = 1.0 / z;
+  const px = iz / GH;
+  const near = z < 3.4;
+  const isNear26 = z < 2.6;
+  const Rps = Rp * z;
+  const fade = Math.max(0.0, Math.min(1.0, 1 - (z - 1.6) / 2.4));
+
+  for (let row = 0; row < GH; row++) {
+    for (let col = 0; col < GW; col++) {
+      const k = row * GW + col;
+      const X = XA[k], Y = YA[k];
+      const u = X * iz;
+      const v = Y * iz;
+      const pm_u = u - gx;
+      const pm_v = v - gy;
+      const r = Math.sqrt(pm_u * pm_u + pm_v * pm_v);
+
+      let m_in = 1.0;
+      let du_in = 1.0, dl_in = 1.0, vt = 0, vu = 0, vl = 0;
+      let s = 0, cu = 0, cl = 0;
+
+      if (near) {
+        s = u / WO;
+        const sa = Math.max(-1.3, Math.min(1.3, s));
+        const wu = sa < -0.12 ? 0.88 : 1.12;
+        cu = Math.pow(Math.max(0, 1 - Math.pow((sa + 0.12) / wu, 2)), 0.8);
+        cl = Math.pow(Math.max(0, 1 - Math.pow(sa - 0.08, 2)), 0.9);
+        vt = v + 0.055 * s;
+        const vc = 0.03 * cl;
+        vl = vc + (HL * cl - vc) * (0.35 + 0.65 * ou);
+        vu = vl + (-HU * cu - vl) * ou;
+        du_in = vt - vu;
+        dl_in = vl - vt;
+        const d_in = Math.min(du_in, dl_in);
+        m_in = clip01(d_in / (1.6 * px) + 0.5);
+      }
+
+      let ang = Math.atan2(pm_v, pm_u) / (2 * Math.PI);
+      ang = ang - Math.floor(ang);
+      const ia = Math.min(NA - 1, (ang * NA) | 0);
+
+      const rn = Math.max(0, Math.min(1.3, (r - Rp) / (RI - Rp)));
+      const rb = rn * 14;
+      const i0 = Math.floor(rb);
+      const fr = rb - i0;
+      const a2a = A2[(ia + i0 * 131) % NA];
+      const a2b = A2[(ia + (i0 + 1) * 131) % NA];
+      const fib = 0.55 * A1[ia] + 0.45 * (a2a * (1 - fr) + a2b * fr);
+
+      const zig = Math.abs(((ang * 34) % 1) - 0.5) * 2 - 0.5;
+      const cr = 0.34 + 0.20 * (A3[ia] - 0.5) + 0.035 * zig;
+      const mm = ss(-0.10, 0.22, rn - cr);
+
+      /* 蓝色虹膜 */
+      let irr = mix(0.30, 0.04, mm);
+      let irg = mix(0.62, 0.16, mm);
+      let irb = mix(1.00, 0.50, mm);
+
+      const fibf = 0.45 + 1.05 * fib;
+      irr *= fibf; irg *= fibf; irb *= fibf;
+
+      const glowV = Math.exp(-Math.pow((rn - cr) / 0.07, 2)) * (0.2 + fib);
+      irr += 0.12 * glowV;
+      irg += 0.22 * glowV;
+      irb += 0.42 * glowV;
+
+      const cry = (A4[ia] > 0.72 ? 1 : 0) * ss(0.65, 0.18, rn);
+      const cf = 1 - 0.55 * cry;
+      irr *= cf; irg *= cf; irb *= cf;
+
+      const edgeF = 1 - 0.82 * ss(0.62, 1.0, rn);
+      irr *= edgeF; irg *= edgeF; irb *= edgeF;
+
+      const innerF = 0.55 + 0.45 * ss(0, 0.07, rn);
+      irr *= innerF; irg *= innerF; irb *= innerF;
+
+      if (near) {
+        const pf = 0.30 + 0.70 * ss(0, 0.16, du_in);
+        irr *= pf; irg *= pf; irb *= pf;
+      }
+
+      let inr, ing, inb;
+      if (near) {
+        const cw = ss(0.40, 0.95, Math.abs(s));
+        const sh = (0.38 + 0.62 * ss(0, 0.22, du_in)) *
+                   (0.72 + 0.28 * ss(0, 0.10, dl_in)) *
+                   (1 - 0.30 * cw);
+        const vein = clip01((bil(TV2, 512, u * 85 + 40, v * 85 + 70) - 0.925) * 14) *
+                     (0.25 + 0.75 * cw) * ss(0.12, 0.32, Math.abs(pm_u));
+        const vk = vein * 0.65;
+
+        let scr = 0.80 * sh, scg = 0.82 * sh, scb = 0.86 * sh;
+        const tint = cw * 0.35;
+        scr = mix(scr, 0.86 * sh, tint);
+        scg = mix(scg, 0.50 * sh, tint);
+        scb = mix(scb, 0.46 * sh, tint);
+        scr = mix(scr, 0.62, vk);
+        scg = mix(scg, 0.15, vk);
+        scb = mix(scb, 0.14, vk);
+
+        const im = clip01((RI - r) / (1.6 * px) + 0.5);
+        inr = mix(scr, irr, im);
+        ing = mix(scg, irg, im);
+        inb = mix(scb, irb, im);
+      } else {
+        inr = irr; ing = irg; inb = irb;
+      }
+
+      const vig = 0.25 + 0.75 * ss(0, 0.30 * Rps, Rps - RSA[k]);
+      const pmk = clip01((Rp - r) / (1.6 * px) + 0.5);
+      inr = mix(inr, sp[k] * vig, pmk);
+      ing = mix(ing, sp[k + 1] * vig, pmk);
+      inb = mix(inb, sp[k + 2] * vig, pmk);
+
+      if (fade > 0) {
+        const dd = Math.sqrt((pm_u - 0.075) ** 2 + (pm_v + 0.040) ** 2);
+        const win = clip01(1 - (dd - 0.030) / (1.4 * px + 0.004));
+        const dd2 = Math.sqrt((pm_u + 0.045) ** 2 + (pm_v - 0.050) ** 2);
+        const win2 = clip01(1 - (dd2 - 0.009) / (1.4 * px + 0.003)) * 0.5;
+        const hi = (win + win2) * fade * 1.4;
+        inr += hi * 1.00; ing += hi * 0.98; inb += hi * 0.95;
+      }
+
+      pm[k] = pmk;
+      const o = k * 3;
+
+      if (!near || !isNear26) {
+        img[o] = inr; img[o + 1] = ing; img[o + 2] = inb;
+        continue;
+      }
+
+      const mid = 0.5 * (vu + vl);
+      const upper = vt < mid;
+      const du = Math.max(vu - vt, 0);
+      const dl = Math.max(vt - vl, 0);
+      const dd = upper ? du : dl;
+
+      const tx = bil(TS, 1024, u * 120 + 100, v * 120 + 100);
+      const tf = 0.90 + 0.20 * tx;
+      let sr = 0.62 * tf, sg = 0.40 * tf, sb = 0.29 * tf;
+
+      let sh2 = 0.50 + 0.50 * ss(0, 0.30, dd);
+      sh2 *= 1 + 0.10 * Math.exp(-Math.pow((v + 0.20) / 0.09, 2));
+      const cr_pos = 0.075 + 0.03 * (1 - ou);
+      if (upper) sh2 *= 1 - 0.42 * Math.exp(-Math.pow((du - cr_pos) / 0.020, 2));
+      else       sh2 *= 1 + 0.08 * Math.exp(-Math.pow((dl - 0.09) / 0.04, 2));
+      sr *= sh2; sg *= sh2; sb *= sh2;
+
+      const lidzone = ss(cr_pos, cr_pos * 0.4, du) * (upper ? 1 : 0);
+      const lz = lidzone * 0.5;
+      sr = mix(sr, 0.68 * sh2, lz);
+      sg = mix(sg, 0.40 * sh2, lz);
+      sb = mix(sb, 0.31 * sh2, lz);
+
+      const sbu = clip01(1 - Math.abs(s));
+      const ebn = (vt + 0.42 + 0.10 * s * s) / (0.040 + 0.012 * sbu);
+      const eb = Math.exp(-ebn * ebn);
+      const hair = 0.55 + 0.9 * bil(TW, 512, u * 90, v * 30);
+      const bk = Math.min(Math.max(eb * hair, 0), 0.92);
+      sr = mix(sr, 0.10, bk); sg = mix(sg, 0.06, bk); sb = mix(sb, 0.04, bk);
+
+      const line = Math.exp(-Math.pow(du / 0.010, 2)) * (upper ? 1 : 0);
+      const lk = Math.min(Math.max(line * (1.0 - 0.3 * ou) * 0.9, 0), 1);
+      sr = mix(sr, 0.05, lk); sg = mix(sg, 0.03, lk); sb = mix(sb, 0.022, lk);
+
+      const wl = ss(0.014, 0, dl) * (upper ? 0 : 1);
+      sr = mix(sr, 0.74, wl * 0.7); sg = mix(sg, 0.34, wl * 0.7); sb = mix(sb, 0.30, wl * 0.7);
+
+      const gl = Math.exp(-Math.pow((dl - 0.016) / 0.006, 2)) *
+                 (upper ? 0 : 1) * (0.35 + 0.65 * bil(TW, 512, u * 60, v * 60));
+      const gk = gl * 0.55 * ss(0.12, 0.5, ou);
+      sr += gk * 1.00; sg += gk * 0.85; sb += gk * 0.75;
+
+      const spec = (bil(TW, 512, u * 150 + 7, v * 150 + 3) > 0.985 ? 1 : 0) *
+                   0.35 * (0.4 + tx) * ss(0, 0.3, dd);
+      sr += spec * 1.0; sg += spec * 0.9; sb += spec * 0.8;
+
+      let crr = mix(sr, inr, m_in);
+      let crg = mix(sg, ing, m_in);
+      let crb = mix(sb, inb, m_in);
+
+      const cgx = (u + WO * 0.90) / 0.045;
+      const cgy = (vt - 0.025) / 0.032;
+      const cg = Math.exp(-(cgx * cgx + cgy * cgy)) * ss(0.1, 0.5, ou) * 0.85;
+      crr = mix(crr, 0.82, cg);
+      crg = mix(crg, 0.42, cg);
+      crb = mix(crb, 0.38, cg);
+
+      img[o] = crr; img[o + 1] = crg; img[o + 2] = crb;
+    }
+  }
+}
+
+/* ============================================================
+   星星 / 流星 / 睫毛
+   ============================================================ */
+function stampStars(idx, fg, li, t, gs, amt, pmc, vigc, offx, offy) {
+  if (amt <= 0.003) return;
+  const dot = CIDX["."], plus = CIDX["+"], star = CIDX["*"], at = CIDX["@"];
+  const dash = CIDX["-"], pipe = CIDX["|"];
+
+  for (let i = 0; i < NS; i++) {
+    const d = SD[i];
+    if (d < 1e-4) continue;
+    const u = (SX[i] * gs) / d + offx;
+    const v = (SY[i] * gs) / d + offy;
+    const c = ((W * 0.5 + u * H) / CW) | 0;
+    const r = ((H * 0.5 + v * H) / CH) | 0;
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue;
+
+    const alpha = ss(1.0, 0.82, d) * (0.80 + 0.20 * Math.sin(t * SF[i] + SPH[i])) * amt;
+    if (alpha <= 0.04) continue;
+
+    const b = SB[i] * alpha * (1 + 0.05 / d);
+    const ci = r * COLS + c;
+    if (pmc[ci] <= 0.5) continue;
+    if (b <= li[ci] * 0.7) continue;
+
+    const ch = b < 0.20 ? dot : b < 0.42 ? plus : star;
+    idx[ci] = ch;
+    const sc = clip01(0.35 + 0.9 * b) * vigc[ci];
+    fg[ci * 3]     = SCOL[i * 3] * sc;
+    fg[ci * 3 + 1] = SCOL[i * 3 + 1] * sc;
+    fg[ci * 3 + 2] = SCOL[i * 3 + 2] * sc;
+
+    if (b > 0.55) {
+      const cc = c, rr = r, bb = b;
+      const vg = vigc[ci];
+      idx[ci] = bb > 0.85 ? at : star;
+      fg[ci * 3]     = SCOL[i * 3] * vg;
+      fg[ci * 3 + 1] = SCOL[i * 3 + 1] * vg;
+      fg[ci * 3 + 2] = SCOL[i * 3 + 2] * vg;
+
+      const ln = Math.floor(2 + 6 * (bb - 0.5));
+      for (let kk = 1; kk <= ln; kk++) {
+        const a = (1 - kk / (ln + 1)) * bb;
+        const offs = [[0, kk, dash], [0, -kk, dash],
+                      [Math.floor(kk / 2) + (kk > 2 ? 1 : 0), 0, pipe],
+                      [-(Math.floor(kk / 2) + (kk > 2 ? 1 : 0)), 0, pipe]];
+        for (let oi = 0; oi < 4; oi++) {
+          const r2 = rr + offs[oi][0];
+          const c2 = cc + offs[oi][1];
+          if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS) continue;
+          const ci2 = r2 * COLS + c2;
+          if (pmc[ci2] <= 0.5) continue;
+          if (li[ci2] >= a * 0.8) continue;
+          idx[ci2] = a > 0.18 ? offs[oi][2] : dot;
+          const av = Math.min(1.0, 0.25 + a) * vigc[ci2];
+          fg[ci2 * 3]     = SCOL[i * 3] * av;
+          fg[ci2 * 3 + 1] = SCOL[i * 3 + 1] * av;
+          fg[ci2 * 3 + 2] = SCOL[i * 3 + 2] * av;
+        }
+      }
+    }
+  }
+}
+
+function stampStreak(s, idx, fg, pmc, vigc) {
+  const hx = s.x + s.vx * s.age;
+  const hy = s.y + s.vy * s.age;
+  const sp = Math.hypot(s.vx, s.vy);
+  const dx = s.vx / sp, dy = s.vy / sp;
+  const fade = Math.pow(Math.sin(Math.PI * Math.min(1, s.age / s.life)), 0.7);
+  if (fade < 0.02) return;
+
+  let tc;
+  if (Math.abs(dy) < 0.38 * Math.abs(dx)) tc = "-";
+  else if (Math.abs(dx) < 0.38 * Math.abs(dy)) tc = "|";
+  else if (dx * dy > 0) tc = "\\";
+  else tc = "/";
+
+  const n = Math.max(6, Math.floor((s.tail * H) / (CW * 0.8)));
+  for (let k = 0; k < n; k++) {
+    const f = k / n;
+    const c = ((W / 2 + (hx - dx * s.tail * f) * H) / CW) | 0;
+    const r = ((H / 2 + (hy - dy * s.tail * f) * H) / CH) | 0;
+    const b = Math.pow(1 - f, 1.3) * fade;
+    if (b < 0.08 || r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+    const ci = r * COLS + c;
+    if (pmc[ci] < 0.5) continue;
+
+    let ch;
+    if (k === 0) ch = s.soft ? "*" : "@";
+    else if (s.soft) ch = b > 0.35 ? ":" : ".";
+    else ch = b > 0.30 ? tc : ".";
+
+    const a = Math.min(1.0, 0.3 + b) * vigc[ci];
+    idx[ci] = CIDX[ch];
+    fg[ci * 3]     = s.col[0] * a;
+    fg[ci * 3 + 1] = s.col[1] * a;
+    fg[ci * 3 + 2] = s.col[2] * a;
+  }
+}
+
+function stampLashes(idx, fg, t, z, ou) {
+  if (z > 2.6 || ou < 0.0) return;
+  const cl = 1 - Math.pow(ou, 0.8);
+
+  const toCell = (ue, ve) => [
+    Math.floor((W / 2 + ue * z * H) / CW),
+    Math.floor((H / 2 + ve * z * H) / CH)
+  ];
+
+  const pick = (aa) => {
+    let ang = (Math.atan2(-Math.sin(aa), Math.cos(aa)) * 180 / Math.PI) % 180;
+    if (ang < 0) ang += 180;
+    if (ang < 25 || ang >= 155) return "-";
+    if (ang < 70) return "/";
+    if (ang < 110) return "|";
+    return "\\";
+  };
+
+  const draw = (baseU, baseV, a0, L, curl, cr0, cg0, cb0, cr1, cg1, cb1, nmax, tip) => {
+    const n = Math.max(2, Math.min(nmax, Math.floor((L * z * H) / (CW * 0.85))));
+    const step = L / n;
+    let ue = baseU, ve = baseV;
+    for (let k = 0; k < n; k++) {
+      const tt = k / Math.max(1, n - 1);
+      const aa = a0 + curl * tt * tt;
+      ue += Math.cos(aa) * step;
+      ve += Math.sin(aa) * step;
+      const [c, r] = toCell(ue, ve);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+      const ch = (k === n - 1 && n >= 4) ? tip : pick(aa);
+      const ci = r * COLS + c;
+      idx[ci] = CIDX[ch];
+      fg[ci * 3]     = cr0 + (cr1 - cr0) * tt;
+      fg[ci * 3 + 1] = cg0 + (cg1 - cg0) * tt;
+      fg[ci * 3 + 2] = cb0 + (cb1 - cb0) * tt;
+    }
+  };
+
+  for (let i = 0; i < UP_L.length; i++) {
+    const s0 = UP_L[i][0], lf = UP_L[i][1];
+    const u0 = s0 * WO;
+    const e = lidEdgesScalar(u0, ou);
+    const vu = e[0];
+    const bv = vu - 0.055 * s0;
+    const aOpen = (-90 + 26 * s0) * Math.PI / 180;
+    const aClosed = s0 >= 0 ? (90 - 20 * s0) * Math.PI / 180
+                            : (-270 - 20 * s0) * Math.PI / 180;
+    const a0 = aOpen + (aClosed - aOpen) * cl;
+    const edge = Math.sqrt(Math.max(0, 1 - s0 * s0));
+    const Lh = (0.070 + 0.050 * edge) * lf;
+    const curl = (-22 * s0) * Math.PI / 180 * (1 - cl);
+    draw(u0, bv, a0, Lh, curl, 0.16, 0.10, 0.07, 0.30, 0.19, 0.13, 14, "'");
+  }
+  for (let i = 0; i < LO_L.length; i++) {
+    const s0 = LO_L[i][0], lf = LO_L[i][1];
+    const u0 = s0 * WO;
+    const e = lidEdgesScalar(u0, ou);
+    const vl = e[1], cll = e[3];
+    const bv = vl - 0.055 * s0;
+    const a0 = (90 - 20 * s0) * Math.PI / 180;
+    const Lh = 0.034 * (0.5 + 0.8 * cll) * lf;
+    const curl = (12 * (s0 > 0 ? 1 : -1)) * Math.PI / 180;
+    draw(u0, bv, a0, Lh, curl, 0.17, 0.11, 0.08, 0.30, 0.20, 0.14, 6, ".");
+  }
+}
+
+/* ============================================================
+   泛光
+   ============================================================ */
+function blurAdd(out, b, f, w) {
+  const h = Math.floor(GH / f), wd = Math.floor(GW / f);
+  const s = new Float32Array(h * wd * 3);
+  const inv = 1 / (f * f);
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < wd; c++) {
+      let rr = 0, gg = 0, bb = 0;
+      for (let dy = 0; dy < f; dy++) {
+        for (let dx = 0; dx < f; dx++) {
+          const src = ((r * f + dy) * GW + (c * f + dx)) * 3;
+          rr += b[src]; gg += b[src + 1]; bb += b[src + 2];
+        }
+      }
+      const o = (r * wd + c) * 3;
+      s[o] = rr * inv; s[o + 1] = gg * inv; s[o + 2] = bb * inv;
+    }
+  }
+  let cur = s;
+  for (let pass = 0; pass < 2; pass++) {
+    const nx = new Float32Array(cur.length);
+    for (let r = 0; r < h; r++) {
+      const rm = ((r - 1 + h) % h) * wd;
+      const rp = ((r + 1) % h) * wd;
+      const rc = r * wd;
+      for (let c = 0; c < wd; c++) {
+        const cm = (c - 1 + wd) % wd;
+        const cp = (c + 1) % wd;
+        for (let ch = 0; ch < 3; ch++) {
+          nx[(rc + c) * 3 + ch] = (
+            2 * cur[(rc + c) * 3 + ch] +
+            cur[(rm + c) * 3 + ch] + cur[(rp + c) * 3 + ch] +
+            cur[(rc + cm) * 3 + ch] + cur[(rc + cp) * 3 + ch]
+          ) / 6;
+        }
+      }
+    }
+    cur = nx;
+  }
+  for (let r = 0; r < GH; r++) {
+    const sr = Math.min(h - 1, Math.floor(r / f)) * wd;
+    for (let c = 0; c < GW; c++) {
+      const src = (sr + Math.min(wd - 1, Math.floor(c / f))) * 3;
+      const dst = (r * GW + c) * 3;
+      out[dst]     += w * cur[src];
+      out[dst + 1] += w * cur[src + 1];
+      out[dst + 2] += w * cur[src + 2];
+    }
+  }
+}
+function bloomInPlace(img) {
+  const b = new Float32Array(img.length);
+  for (let i = 0; i < img.length; i++) b[i] = Math.max(img[i] - 0.45, 0);
+  blurAdd(img, b, 2, 0.40);
+  blurAdd(img, b, 4, 0.30);
+}
+
+/* ============================================================
+   世界
+   ============================================================ */
+class Streak {
+  constructor(x, y, vx, vy, life, tail, col, soft) {
+    this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+    this.life = life; this.tail = tail; this.col = col; this.soft = !!soft;
+    this.age = 0;
+  }
+}
+function updateWorld(t, dt, prog) {
+  const vf = 0.010 + 0.05 * prog + (t > T_SPACE ? 0.015 : 0.0);
+  for (let i = 0; i < NS; i++) {
+    SD[i] -= vf * dt;
+    if (SD[i] < 0.06) {
+      SD[i] += 0.94;
+      SX[i] = prnd() * 2 - 1;
+      SY[i] = prnd() * 2 - 1;
+    }
+  }
+  if (S.next_shoot > 1e8 && t > T_SPACE - 4.0) S.next_shoot = t + 1.0;
+  if (t > S.next_shoot) {
+    S.next_shoot = t + 2.2 + prnd() * 2.3;
+    const ang = (18 + prnd() * 44) * Math.PI / 180;
+    const sgn = prnd() < 0.5 ? -1 : 1;
+    const spd = 0.7 + prnd() * 0.5;
+    streaks.push(new Streak(
+      prnd() * 1.4 - 0.7, -0.45 + prnd() * 0.30,
+      sgn * Math.cos(ang) * spd, Math.sin(ang) * spd,
+      0.9 + prnd() * 0.5, 0.14 + prnd() * 0.12,
+      [0.88, 0.94, 1.0], false
+    ));
+  }
+  if (t > T_SPACE + 1.5 && !S.comet) {
+    S.comet = true;
+    streaks.push(new Streak(-0.95, -0.28, 0.030, 0.008, 70.0, 0.22,
+      [0.70, 0.86, 1.0], true));
+  }
+  for (let i = 0; i < streaks.length; i++) streaks[i].age += dt;
+  for (let i = streaks.length - 1; i >= 0; i--) {
+    if (streaks[i].age >= streaks[i].life) streaks.splice(i, 1);
+  }
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function renderCells(t, dt) {
+  const prog = zp(t);
+  const idle = ease(t / T_Z0);
+  const z = Math.exp(Math.log(ZEND) * prog) * (1 + 0.05 * idle + 0.004 * Math.sin(t * 0.9));
+  const zsp = t < T_SPACE ? z : ZEND * Math.exp(0.03 * (t - T_SPACE));
+  const gs = Math.min(6.0, GS0 * Math.pow(zsp, 1.25));
+  const gh = Math.min(1.15, GS0 * Math.pow(z, 1.25));
+
+  const ou = lidOpen(t);
+  const gz = gaze(t);
+  const gx = gz[0], gy = gz[1];
+
+  const Rp = RP0 * (0.76 + 0.24 * ease((t - 1.8) / 3.5)) *
+             (1 + 0.025 * Math.sin(1.9 * t)) * (1 + 0.30 * prog);
+  const Rps = Rp * z;
+  const full = Rps * 0.72 > 1.03;
+
+  const starAmt = ease((t - (T_Z0 + 1.5)) / 4.5);
+  const nebAmt = ease((t - (T_Z0 + 3.5)) / 8.0);
+
+  updateWorld(t, dt, prog);
+
+  const offx = gx * z, offy = gy * z;
+
+  const sp = new Float32Array(GH * GW * 3);
+  for (let i = 0; i < GH * GW; i++) {
+    sp[i * 3] = 0.004; sp[i * 3 + 1] = 0.005; sp[i * 3 + 2] = 0.012;
+  }
+
+  if (nebAmt > 0.002) {
+    const drift = ease((t - T_SPACE) / 20.0);
+    const hm = ease((t - T_HEART) / T_HEART_D);
+    const beat = 1 + 0.03 * Math.sin(t * 2.6) * hm * hm;
+    const sz = 0.17 * gh * beat;
+    const dx = 0.03 * drift * Math.sin(t * 0.07);
+    const scale = 1.25 * Math.pow(nebAmt, 1.3);
+    for (let i = 0; i < GH * GW; i++) {
+      heartNebula(XA[i] - offx - dx, YA[i] - offy, sz, hm, t, sp, i * 3);
+    }
+    for (let i = 0; i < sp.length; i++) sp[i] *= scale;
+  }
+
+  let imgBuf, pmc;
+  if (full) {
+    imgBuf = sp;
+    pmc = new Float32Array(ROWS * COLS).fill(1);
+  } else {
+    imgBuf = new Float32Array(GH * GW * 3);
+    const pmBuf = new Float32Array(GH * GW);
+    eyeScene(t, z, ou, gx, gy, Rp, sp, imgBuf, pmBuf);
+    pmc = new Float32Array(ROWS * COLS);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        let s = 0;
+        for (let dy = 0; dy < SS; dy++)
+          for (let dx = 0; dx < SS; dx++)
+            s += pmBuf[(r * SS + dy) * GW + (c * SS + dx)];
+        pmc[r * COLS + c] = s / (SS * SS);
+      }
+    }
+  }
+
+  bloomInPlace(imgBuf);
+
+  const fadeIn = ease(t / 1.2);
+  for (let i = 0; i < GH * GW; i++) {
+    const o = i * 3;
+    for (let ch = 0; ch < 3; ch++) {
+      let v = imgBuf[o + ch];
+      if (!(v > 0)) v = 0;
+      v = 1 - Math.exp(-2.0 * v);
+      imgBuf[o + ch] = v;
+    }
+    const vg = 1 - 0.30 * ss(0.4, 1.0, RSA[i]);
+    const m = vg * fadeIn;
+    imgBuf[o] *= m; imgBuf[o + 1] *= m; imgBuf[o + 2] *= m;
+  }
+
+  const cells = new Float32Array(ROWS * COLS * 3);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      let rr = 0, gg = 0, bb = 0;
+      for (let dy = 0; dy < SS; dy++) {
+        for (let dx = 0; dx < SS; dx++) {
+          const src = ((r * SS + dy) * GW + (c * SS + dx)) * 3;
+          rr += imgBuf[src]; gg += imgBuf[src + 1]; bb += imgBuf[src + 2];
+        }
+      }
+      const inv = 1 / (SS * SS);
+      const o = (r * COLS + c) * 3;
+      cells[o] = rr * inv; cells[o + 1] = gg * inv; cells[o + 2] = bb * inv;
+    }
+  }
+
+  applyHoperText(cells, t);
+
+  const idx = new Int32Array(ROWS * COLS);
+  const fg = new Float32Array(ROWS * COLS * 3);
+  const li = new Float32Array(ROWS * COLS);
+  for (let i = 0; i < ROWS * COLS; i++) {
+    const o = i * 3;
+    const lum = 0.30 * cells[o] + 0.60 * cells[o + 1] + 0.10 * cells[o + 2];
+    const l = Math.pow(clip01(lum), 0.72);
+    li[i] = l;
+    let ri = Math.floor(clip01((l + (HSC[i] - 0.5) * 0.07) * NR));
+    if (ri < 0) ri = 0;
+    if (ri > NR) ri = NR;
+    if (pmc[i] < 0.5) ri = Math.max(ri, 3);
+    idx[i] = ri;
+    fg[o]     = clip01(cells[o] * 1.15);
+    fg[o + 1] = clip01(cells[o + 1] * 1.15);
+    fg[o + 2] = clip01(cells[o + 2] * 1.15);
+  }
+
+  const vigc = new Float32Array(ROWS * COLS);
+  for (let i = 0; i < ROWS * COLS; i++) {
+    vigc[i] = 0.25 + 0.75 * ss(0, 0.30 * Rps, Rps - RSC[i]);
+  }
+
+  stampStars(idx, fg, li, t, gs, starAmt, pmc, vigc, offx, offy);
+  for (let i = 0; i < streaks.length; i++) stampStreak(streaks[i], idx, fg, pmc, vigc);
+  if (!full) stampLashes(idx, fg, t, z, ou);
+
+  return { idx, fg };
+}
+
+/* ============================================================
+   绘制
+   ============================================================ */
+function drawFrame(idx, fg) {
+  ctx.fillStyle = "#010203";
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.font = FONT_STR;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const QL = 20;
+  let lastFill = "";
+  for (let r = 0; r < ROWS; r++) {
+    const y = (r + 0.5) * CH;
+    for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c;
+      const ch = RAMP[idx[i]];
+      if (ch === " ") continue;
+      const qr = Math.round(clip01(fg[i * 3]) * (QL - 1));
+      const qg = Math.round(clip01(fg[i * 3 + 1]) * (QL - 1));
+      const qb = Math.round(clip01(fg[i * 3 + 2]) * (QL - 1));
+      if (qr === 0 && qg === 0 && qb === 0) continue;
+      const col = "rgb(" + ((qr * 255 / (QL - 1)) | 0) + "," +
+                            ((qg * 255 / (QL - 1)) | 0) + "," +
+                            ((qb * 255 / (QL - 1)) | 0) + ")";
+      if (col !== lastFill) {
+        ctx.fillStyle = col;
+        lastFill = col;
+      }
+      ctx.fillText(ch, (c + 0.5) * CW, y);
+    }
+  }
+}
+
+/* ============================================================
+   主循环
+   ============================================================ */
+let t0 = 0, lastT = 0, paused = false;
+let resizeTimer = null;
+
+function relayout() {
+  if (!texturesReady) return;
+  const L = computeLayout();
+  applyLayout(L);
+  resetWorld();
+}
+
+function frame(now) {
+  if (!t0) { t0 = now; lastT = 0; }
+  const t = (now - t0) / 1000;
+  const dt = Math.min(Math.max(t - lastT, 0), 0.1);
+  lastT = t;
+
+  if (!paused && texturesReady) {
+    try {
+      const { idx, fg } = renderCells(t, dt);
+      drawFrame(idx, fg);
+    } catch (e) {
+      console.error(e);
+      statusEl.style.display = "";
+      statusEl.textContent = "运行出错：" + e.message;
+      return;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function restart() { t0 = 0; lastT = 0; resetWorld(); }
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "r" || e.key === "R") restart();
+  if (e.key === " ") { paused = !paused; e.preventDefault(); }
+});
+
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(relayout, 120);
+});
+
+async function boot() {
+  statusEl.textContent = "Preparing textures…";
+  await new Promise((r) => setTimeout(r, 50));
+
+  initTextures();
+  relayout();
+
+  statusEl.style.display = "none";
+  requestAnimationFrame(frame);
+}
+
+boot();
+</script>
 </body>
 </html>
