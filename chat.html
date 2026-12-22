@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0f14">
+<title>琥珀的客厅 · hoper.eu.org</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#0a0f14;
+  --veil:rgba(255,255,255,.04);
+  --line:rgba(158,184,204,.18);
+  --ink:rgba(255,255,255,.85);
+  --ink-2:rgba(255,255,255,.62);
+  --accent:#7f9bb0;
+  --btn:#22303c;
+  --err:#c96a5b;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--canvas);color:var(--ink);font-family:var(--sans);
+  font-size:14px;line-height:1.6;display:flex;flex-direction:column;
+  height:100dvh;overflow:hidden;
+}
+body::before{ /* 氛围层：星点 */
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.5) 50%,transparent 51%),
+    radial-gradient(1px 1px at 34% 8%,rgba(255,255,255,.35) 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 71% 14%,rgba(255,255,255,.4) 50%,transparent 51%),
+    radial-gradient(1px 1px at 88% 30%,rgba(255,255,255,.3) 50%,transparent 51%),
+    radial-gradient(1px 1px at 55% 24%,rgba(255,255,255,.25) 50%,transparent 51%);
+  opacity:.55;
+}
+::selection{background:rgba(127,155,176,.35)}
+:focus-visible{outline:2px solid rgba(127,155,176,.6);outline-offset:2px;border-radius:4px}
+#log{
+  scrollbar-width:thin;scrollbar-color:rgba(127,155,176,.4) transparent;
+}
+#log::-webkit-scrollbar{width:6px}
+#log::-webkit-scrollbar-thumb{background:rgba(127,155,176,.4);border-radius:3px}
+
+/* 顶部 */
+header{
+  position:relative;z-index:1;display:flex;align-items:baseline;gap:14px;
+  padding:14px 24px 10px;border-bottom:1px solid var(--line);
+  flex:none;
+}
+header .room{font-size:15px;font-weight:500;letter-spacing:.02em}
+header .room::before{content:"── ";color:var(--ink-2);font-family:var(--mono);font-weight:400}
+header .room::after{content:" ──";color:var(--ink-2);font-family:var(--mono);font-weight:400}
+#online{
+  font-family:var(--mono);font-size:11px;letter-spacing:2.4px;text-transform:uppercase;
+  color:var(--ink-2);margin-left:auto;
+}
+#rename-btn{
+  font-family:var(--mono);font-size:12px;color:var(--ink-2);background:none;
+  border:none;padding:4px 2px;cursor:pointer;
+  transition:color 160ms var(--ease);
+}
+#rename-btn:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#rename-btn:active{transform:scale(.97)}
+
+/* 断线状态条：仅断线时出现 */
+#conn-bar{
+  display:none;position:relative;z-index:1;flex:none;
+  padding:7px 24px;font-size:13px;color:#f2ddd8;background:rgba(201,106,91,.14);
+  border-bottom:1px solid rgba(201,106,91,.35);
+  transition:opacity 180ms var(--ease);
+}
+#conn-bar.show{display:block}
+#conn-bar .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* 消息流 */
+#log{
+  position:relative;z-index:1;flex:1;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 24px;
+}
+#log .inner{max-width:980px;margin:0 auto}
+.spacer{width:100%;pointer-events:none}
+#hist-wrap{text-align:center;padding:18px 0 10px}
+#hist-btn{
+  font-family:var(--mono);font-size:12px;color:var(--ink-2);
+  background:var(--veil);border:1px solid var(--line);border-radius:4px;
+  padding:6px 16px;cursor:pointer;letter-spacing:.06em;
+  transition:color 160ms var(--ease),border-color 160ms var(--ease),opacity 160ms var(--ease);
+}
+#hist-btn:hover{color:var(--ink);border-color:rgba(158,184,204,.4)}
+#hist-btn[disabled]{opacity:.45;cursor:default}
+#hist-btn .w{transition:color 200ms var(--ease)}
+@media (hover:hover) and (pointer:fine){
+  #hist-btn:hover .w{color:var(--accent)}
+}
+.msg{
+  display:flex;gap:10px;align-items:baseline;padding:5px 8px;border-radius:6px;
+  transition:opacity 160ms var(--ease),transform 160ms var(--ease),background 160ms var(--ease);
+}
+@media (hover:hover) and (pointer:fine){
+  .msg:hover{background:var(--veil)}
+}
+.msg.enter{opacity:0;transform:translateY(6px)}
+.msg.enter.on{opacity:1;transform:translateY(0)}
+.msg .nick{flex:none;font-weight:500;font-size:13px}
+.msg .text{flex:1;min-width:0;overflow-wrap:break-word;white-space:pre-wrap}
+.msg .ts{flex:none;font-family:var(--mono);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.day-sep{
+  display:flex;align-items:center;gap:12px;color:var(--ink-2);
+  font-family:var(--mono);font-size:11px;letter-spacing:1.4px;
+  padding:14px 8px 6px;text-transform:uppercase;
+}
+.day-sep::before,.day-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.sys{
+  text-align:center;color:var(--ink-2);font-size:13px;padding:4px 8px;
+}
+.sys .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#empty{
+  text-align:center;color:var(--ink-2);padding:56px 16px;font-size:14px;
+}
+#empty .star{font-family:var(--mono);color:var(--accent);margin-right:8px}
+#log .fade-top{
+  position:sticky;top:0;height:18px;margin:-18px 0 0;pointer-events:none;z-index:2;
+  background:linear-gradient(rgba(10,15,20,.9),transparent);
+}
+
+/* 输入条 */
+footer{
+  position:relative;z-index:1;flex:none;
+  border-top:1px solid var(--line);background:var(--veil);
+  padding:12px 24px calc(12px + env(safe-area-inset-bottom));
+}
+footer .wrap{max-width:980px;margin:0 auto;display:flex;gap:10px;align-items:flex-end}
+#input{
+  flex:1;min-width:0;resize:none;background:none;border:none;outline:none;
+  color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;
+  padding:8px 4px;max-height:150px;
+}
+#input::placeholder{color:rgba(255,255,255,.4)}
+#input-wrap{
+  flex:1;display:flex;gap:2px;align-items:flex-end;min-width:0;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;
+  padding:0 12px;
+}
+#input-wrap:focus-within{border-color:rgba(127,155,176,.55)}
+#prompt{font-family:var(--mono);color:var(--accent);padding:8px 0;user-select:none}
+#send{
+  flex:none;font-family:var(--mono);font-size:13px;letter-spacing:.1em;
+  color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:4px;
+  padding:9px 18px;cursor:pointer;
+  transition:background 160ms var(--ease),transform 100ms var(--ease),opacity 160ms var(--ease);
+}
+#send:hover{background:#2a3a48}
+#send:active{transform:scale(.97)}
+#send[disabled]{opacity:.5;cursor:default}
+
+/* 改名弹层 */
+dialog{
+  border:1px solid var(--line);border-radius:12px;background:#0d1319;color:var(--ink);
+  padding:22px;width:min(420px,calc(100vw - 40px));
+  box-shadow:0 8px 40px rgba(4,10,16,.6);
+}
+dialog::backdrop{background:rgba(4,10,16,.6)}
+dialog h2{margin:0 0 4px;font-size:15px;font-weight:500}
+dialog p{margin:0 0 14px;color:var(--ink-2);font-size:13px;line-height:1.6}
+dialog input{
+  width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);
+  border:1px solid var(--line);border-radius:6px;color:var(--ink);
+  font-family:var(--sans);font-size:14px;padding:9px 12px;outline:none;
+}
+dialog input:focus{border-color:rgba(127,155,176,.55)}
+dialog .row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+dialog button{
+  font-family:var(--mono);font-size:13px;border-radius:4px;cursor:pointer;
+  padding:8px 16px;border:1px solid var(--line);
+  transition:transform 100ms var(--ease),background 160ms var(--ease);
+}
+dialog button:active{transform:scale(.97)}
+#dlg-cancel{background:none;color:var(--ink-2)}
+#dlg-save{background:var(--btn);color:var(--ink)}
+
+/* toast */
+#toast{
+  position:fixed;left:50%;bottom:86px;transform:translate(-50%,10px);
+  background:#121a22;border:1px solid var(--line);border-radius:8px;
+  color:var(--ink);font-size:13px;padding:10px 16px;opacity:0;pointer-events:none;
+  transition:opacity 180ms var(--ease),transform 180ms var(--ease);z-index:5;
+  max-width:min(520px,calc(100vw - 32px));
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:768px){
+  header{padding:12px 16px 8px}
+  #log{padding:0 12px}
+  footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .msg{display:grid;grid-template-columns:1fr auto;row-gap:2px;padding:6px 8px}
+  .msg .nick{grid-column:1;grid-row:1}
+  .msg .ts{grid-column:2;grid-row:1}
+  .msg .text{grid-column:1 / -1;grid-row:2}
+}
+@media (prefers-reduced-motion:reduce){
+  .msg.enter{transform:none}
+  #toast,#conn-bar,dialog button,#send,#rename-btn,#hist-btn{transition-duration:1ms}
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="room">琥珀的客厅</span>
+  <span id="rename-btn" role="button" tabindex="0" aria-label="修改昵称">改名</span>
+  <span id="online">在线 —</span>
+</header>
+<div id="conn-bar" role="status"></div>
+<main id="log" aria-label="消息记录">
+  <div class="fade-top" aria-hidden="true"></div>
+  <div class="inner">
+    <div id="hist-wrap"><button id="hist-btn" type="button">─── 更早的消息 <span class="w">~ ~ ~</span> ───</button></div>
+    <div id="stream"></div>
+    <div id="empty" hidden><span class="star">✦</span>还没有消息，说点什么吧</div>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <div id="input-wrap">
+      <span id="prompt" aria-hidden="true">&gt;</span>
+      <textarea id="input" rows="1" placeholder="说点什么…" aria-label="消息输入框"></textarea>
+    </div>
+    <button id="send" type="button">发送</button>
+  </div>
+</footer>
+<dialog id="rename-dlg">
+  <h2>修改昵称</h2>
+  <p>昵称会保存在本机（一年有效）。留空则回到「用户 N」自动编号。</p>
+  <input id="nick-input" maxlength="20" placeholder="你的昵称">
+  <div class="row">
+    <button id="dlg-cancel" type="button">取消</button>
+    <button id="dlg-save" type="button">保存</button>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= 基础配置 ================= */
+const qs = new URLSearchParams(location.search);
+const WS_URL = qs.get("ws") || "wss://www.hoper.eu.org/ws";
+const PAGE = 30;               // 每页条数
+const WINDOWING = 80;          // 超过此条数启用窗口化渲染
+const BUF = 1.5;               // 窗口上下缓冲（屏）
+const MAXLEN = 500;
+
+const $ = id => document.getElementById(id);
+const log = $("log"), stream = $("stream"), input = $("input"),
+      sendBtn = $("send"), histBtn = $("hist-btn"), histWrap = $("hist-wrap"),
+      connBar = $("conn-bar"), onlineEl = $("online"), toastEl = $("toast"),
+      emptyEl = $("empty"), dlg = $("rename-dlg"), nickInput = $("nick-input");
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const COLORS = ["#8fb8d4","#94c2a8","#c9a88f","#b8a3c9","#c9b27f"];
+const colorOf = nick => {
+  let h = 0;
+  for (const ch of nick) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return COLORS[h % COLORS.length];
+};
+
+/* ================= cookie ================= */
+function getNick(){
+  const m = document.cookie.match(/(?:^|;\s*)nick=([^;]*)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+function setNick(n){
+  let c = `nick=${encodeURIComponent(n)}; Max-Age=31536000; Path=/; SameSite=Lax`;
+  if (/\.?hoper\.eu\.org$/.test(location.hostname)) c += "; Domain=.hoper.eu.org";
+  if (location.protocol === "https:") c += "; Secure";
+  document.cookie = c;
+}
+
+/* ================= 状态 ================= */
+let ws = null, wsReady = false;
+let myNick = "";                       // 实际生效昵称（welcome 后确定）
+let ridSeq = 0;
+const pendingRids = new Set();         // 已发出的请求 id（去重回执）
+let messages = [];                     // 按 id 升序；id 为 0 表示尚未落库的系统消息
+let lastId = 0;                        // 已见最大 id（sync 增量用）
+let oldestLoaded = null;               // 已加载的最旧 id（null = 没有更早的了）
+let loadingHist = false, hasMore = true;
+let online = null;
+const heights = new Map();             // id → 实测像素高
+let winStart = 0, winEnd = 0;          // 窗口化渲染范围
+const nodes = new Map();               // id → DOM 节点（窗口化时使用）
+let reconnectDelay = 1000, reconnectTimer = null, closedAt = 0;
+let lastSendAt = 0, burst = 0;
+const seenIds = new Set();
+
+/* ================= 工具 ================= */
+function fmtTs(ts){
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2,"0");
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function sameDay(a,b){
+  const x = new Date(a), y = new Date(b);
+  return x.getFullYear()===y.getFullYear() && x.getMonth()===y.getMonth() && x.getDate()===y.getDate();
+}
+function dayLabel(ts){
+  const d = new Date(ts), now = new Date();
+  const yest = new Date(now); yest.setDate(now.getDate()-1);
+  const md = (d.getMonth()+1) + " 月 " + d.getDate() + " 日";
+  if (sameDay(ts, now.getTime())) return "今天";
+  if (sameDay(ts, yest.getTime())) return "昨天";
+  return md;
+}
+let toastTimer = null;
+function toast(msg, ms=2400){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toastEl.classList.remove("show"), ms);
+}
+function showConn(text){ connBar.innerHTML = text; connBar.classList.add("show"); }
+function hideConn(){ connBar.classList.remove("show"); }
+function esc(s){
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ================= 消息高度估算（虚拟列表用） ================= */
+const logEl = () => stream;
+function estHeight(m){
+  if (heights.has(m.id)) return heights.get(m.id);
+  const charsPerLine = Math.max(20, Math.floor((log.clientWidth - 120) / 15));
+  const lines = Math.max(1, Math.ceil((m.text || "").length / charsPerLine));
+  return 30 + lines * 24;
+}
+function totalBefore(i){ let h=0; for (let k=0;k<i;k++) h+=estHeight(messages[k]); return h; }
+
+/* ================= 渲染 ================= */
+function buildNode(m, withEnter){
+  if (m.sys){
+    const el = document.createElement("div");
+    el.className = "sys";
+    el.innerHTML = `<span class="mono">${esc(m.text)}</span>`;
+    return el;
+  }
+  if (m.sep){
+    const el = document.createElement("div");
+    el.className = "day-sep";
+    el.textContent = m.sep;
+    return el;
+  }
+  const el = document.createElement("div");
+  el.className = "msg";
+  if (m.id) el.dataset.mid = m.id;
+  el.innerHTML =
+    `<span class="nick" style="color:${colorOf(m.nick)}">${esc(m.nick)}</span>` +
+    `<span class="text">${esc(m.text)}</span>` +
+    `<span class="ts">${fmtTs(m.ts)}</span>`;
+  if (withEnter && !reduceMotion){
+    el.classList.add("enter");
+    requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add("on")));
+  }
+  return el;
+}
+function fullRender(withEnter){
+  stream.textContent = "";
+  nodes.clear();
+  let prev = null;
+  for (const m of messages){
+    if (!m.sys && !m.sep && prev && !prev.sys && !prev.sep && !sameDay(prev.ts, m.ts)){
+      const sep = buildNode({sep: dayLabel(m.ts)});
+      stream.appendChild(sep);
+    }
+    const el = buildNode(m, withEnter);
+    stream.appendChild(el);
+    if (m.id) heights.set(m.id, 0);   // 占位，测量在 rAF 修正
+    prev = m;
+  }
+  measureHeights();
+  emptyEl.hidden = messages.some(m => !m.sys && !m.sep);
+}
+function measureHeights(){
+  requestAnimationFrame(()=>{
+    for (const el of stream.querySelectorAll(".msg[data-mid]")){
+      const id = Number(el.dataset.mid);
+      if (id && !heights.has(id)) heights.set(id, el.getBoundingClientRect().height);
+    }
+    if (windowed()) layoutWindow();
+  });
+}
+function windowed(){ return messages.length > WINDOWING; }
+
+/* 窗口化渲染：只保留可视区 ±BUF 屏 */
+function layoutWindow(){
+  if (!windowed()){ winStart = 0; winEnd = messages.length; return; }
+  const viewH = log.clientHeight, scrollTop = log.scrollTop;
+  const H = messages.reduce((s,m)=>s+estHeight(m),0);
+  const target = Math.min(H, viewH * (1 + BUF*2));
+  // 自顶向下找起点
+  let acc = 0, start = 0, end = messages.length;
+  for (let i=0;i<messages.length;i++){
+    const h = estHeight(messages[i]);
+    if (acc + h > scrollTop - viewH*BUF && start === i) { /* noop */ }
+    acc += h;
+    if (acc < scrollTop - viewH*BUF) start = i+1;
+    if (acc > scrollTop + viewH*(1+BUF)) { end = i+1; break; }
+  }
+  end = Math.min(end, messages.length);
+  winStart = Math.max(0, start); winEnd = end;
+  // 差集更新 DOM
+  const keep = new Set();
+  for (let i=winStart;i<winEnd;i++){
+    const m = messages[i]; if (!m.id || m.sys || m.sep) continue;
+    keep.add(m.id);
+    if (!nodes.has(m.id)){
+      const el = buildNode(m,false);
+      nodes.set(m.id, el);
+    }
+  }
+  for (const [id,el] of nodes) if (!keep.has(id)) nodes.delete(id);
+  // 重建流内容： spacer(top) + 窗口节点按序 + spacer(bottom)
+  const frag = document.createDocumentFragment();
+  const top = document.createElement("div"); top.className="spacer";
+  const bot = document.createElement("div"); bot.className="spacer";
+  const sepNodes = [];
+  let prev = winStart>0 ? messages[winStart-1] : null;
+  for (let i=winStart;i<winEnd;i++){
+    const m = messages[i];
+    if (!m.sys && !m.sep && (!prev || prev.sep || prev.sys || !sameDay(prev.ts, m.ts))){
+      const s = buildNode({sep: dayLabel(m.ts)}); sepNodes.push([i,s]);
+    }
+    prev = m;
+  }
+  // top spacer 高度 = 窗口前所有消息估高 + 分隔行估高（粗略并入）
+  let topH = totalBefore(winStart);
+  // 重新计算含分隔行的精确顺序渲染
+  stream.textContent = "";
+  stream.appendChild(top);
+  let idx = winStart, si = 0;
+  let pv = winStart>0 ? messages[winStart-1] : null;
+  while (idx < winEnd){
+    const m = messages[idx];
+    if (si < sepNodes.length && sepNodes[si][0] === idx){ stream.appendChild(sepNodes[si][1]); si++; }
+    if (m.sys || m.sep){ stream.appendChild(buildNode(m,false)); }
+    else {
+      const el = nodes.get(m.id);
+      stream.appendChild(el);
+      if (!heights.has(m.id)){
+        requestAnimationFrame(()=>{
+          heights.set(m.id, el.getBoundingClientRect().height);
+          if (windowed()) layoutWindow();
+        });
+      }
+    }
+    pv = m; idx++;
+  }
+  stream.appendChild(bot);
+  const totalH = messages.reduce((s,m)=>s+estHeight(m),0);
+  const innerH = stream.scrollHeight;
+  top.style.height = Math.max(0, totalBefore(winStart)) + "px";
+  bot.style.height = Math.max(0, totalH - totalBefore(winEnd)) + "px";
+  emptyEl.hidden = messages.some(m => !m.sys && !m.sep);
+}
+
+/* 滚动节流：窗口化时重排 */
+let rafPending = false;
+log.addEventListener("scroll", ()=>{
+  if (rafPending || !windowed()) return;
+  rafPending = true;
+  requestAnimationFrame(()=>{ rafPending=false; layoutWindow(); });
+},{passive:true});
+
+/* ================= WS 协议 ================= */
+function rid(){ return "r" + (++ridSeq) + "_" + Math.random().toString(36).slice(2,7); }
+function send(obj){
+  if (ws && wsReady){ ws.send(JSON.stringify(obj)); return true; }
+  return false;
+}
+function connect(){
+  clearTimeout(reconnectTimer);
+  try { ws = new WebSocket(WS_URL); } catch { scheduleReconnect(); return; }
+  ws.onopen = () => {
+    wsReady = true;
+    reconnectDelay = 1000;
+    hideConn();
+    const nick = getNick();
+    send({type:"hello", nick});
+  };
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    handle(m);
+  };
+  ws.onclose = () => { wsReady = false; scheduleReconnect(); };
+  ws.onerror = () => {};
+}
+function scheduleReconnect(){
+  if (reconnectTimer) return;
+  const sec = Math.round(reconnectDelay/1000);
+  showConn(`连接已断开 · <span class="mono">${sec}</span> 秒后重连`);
+  reconnectTimer = setTimeout(()=>{
+    reconnectTimer = null;
+    if (!wsReady){
+      showConn("重连中…");
+      connect();
+    }
+  }, reconnectDelay);
+  reconnectDelay = Math.min(reconnectDelay*2, 30000);
+}
+function handle(m){
+  switch(m.type){
+    case "welcome": {
+      myNick = m.nick;
+      if (!getNick()) setNick(m.nick);
+      online = m.online ?? null;
+      renderOnline();
+      lastId = m.lastId ?? 0;
+      // 拉取最新一页
+      const r = rid();
+      pendingRids.add(r);
+      send({type:"history", before:null, rid: r});
+      break;
+    }
+    case "history": {
+      if (!m.rid || !pendingRids.has(m.rid)) break;
+      pendingRids.delete(m.rid);
+      const list = m.messages || [];
+      const isFirst = oldestLoaded === null && messages.length === 0;
+      mergeHistory(list, isFirst);
+      hasMore = !!m.hasMore && list.length > 0;
+      if (isFirst){
+        fullRender(true);
+        log.scrollTop = log.scrollHeight;   // 最新在底部
+        if (!hasMore) histWrap.style.display = "none";
+        else histBtn.disabled = false;
+      } else {
+        loadingHist = false;
+        histBtn.disabled = false;
+        if (!hasMore) histWrap.style.display = "none";
+        if (windowed()) layoutWindow();
+      }
+      break;
+    }
+    case "msg": {
+      if (m.rid) pendingRids.delete(m.rid);
+      addMessage(m);
+      break;
+    }
+    case "sync": {
+      for (const s of (m.messages||[])) addMessage(s, true);
+      break;
+    }
+    case "renamed": {
+      // 更新历史中该用户旧昵称？v1 仅广播生效，历史保留原昵称（日志真实性）
+      pushSys(`${esc(m.oldNick)} 改名为 ${m.nick}`);
+      if (m.oldNick === myNick){ myNick = m.nick; setNick(m.nick); }
+      toast(`已改名：${m.nick}`);
+      break;
+    }
+    case "joined": {
+      online = m.online ?? online;
+      renderOnline();
+      if (m.nick && m.nick !== myNick) pushSys(`${m.nick} 进入了客厅`);
+      break;
+    }
+    case "online": { online = m.n; renderOnline(); break; }
+    case "error": {
+      toast(m.message || "发送失败");
+      break;
+    }
+  }
+}
+function renderOnline(){
+  onlineEl.textContent = online == null ? "在线 —" : `在线 ${online}`;
+}
+function mergeHistory(list, isFirst){
+  // 去重合并到头部（list 为旧→新或新→旧均可，统一按 id 去重后升序插前部）
+  const fresh = list.filter(x => x.id && !seenIds.has(x.id)).sort((a,b)=>a.id-b.id);
+  for (const x of fresh) seenIds.add(x.id);
+  if (fresh.length){
+    messages = fresh.concat(messages);
+    oldestLoaded = fresh[0].id;
+  } else if (isFirst){
+    oldestLoaded = null;
+  } else if (list.length === 0){
+    hasMore = false;
+  }
+  // 刷新 lastId
+  for (const x of fresh) if (x.id > lastId) lastId = x.id;
+}
+function addMessage(m, silent){
+  if (m.id){
+    if (seenIds.has(m.id)) return;
+    seenIds.add(m.id);
+    lastId = Math.max(lastId, m.id);
+    messages.push(m);
+  }
+  if (windowed()){
+    layoutWindow();
+    // 若用户本来贴底，跟随到底
+    if (nearBottom()) log.scrollTop = log.scrollHeight;
+    return;
+  }
+  // 日期分隔
+  const prev = messages[messages.length-2];
+  if (prev && !prev.sys && !prev.sep && !sameDay(prev.ts, m.ts)){
+    stream.appendChild(buildNode({sep: dayLabel(m.ts)}));
+  }
+  const near = nearBottom();
+  const el = buildNode(m, true);
+  stream.appendChild(el);
+  emptyEl.hidden = true;
+  if (near || m.nick === myNick) log.scrollTop = log.scrollHeight;
+  measureHeights();
+}
+function pushSys(text){
+  const el = buildNode({sys:true, text});
+  stream.appendChild(el);
+}
+function nearBottom(){
+  return log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+}
+
+/* ================= 发送与交互 ================= */
+function trySend(){
+  const text = input.value.trim();
+  if (!text) return;
+  if (text.length > MAXLEN){ toast(`一条消息最多 ${MAXLEN} 字`); return; }
+  if (!wsReady){ toast("未连接，稍候自动重连"); return; }
+  // 客户端礼貌限速（服务端仍是权威）
+  const now = Date.now();
+  if (now - lastSendAt < 200) { burst++; } else burst = 0;
+  if (burst > 8){ toast("说慢一点 ~"); return; }
+  lastSendAt = now;
+  const r = rid();
+  pendingRids.add(r);
+  if (!send({type:"msg", text, rid: r})){ toast("未连接，稍候自动重连"); return; }
+  input.value = "";
+  autoGrow();
+}
+sendBtn.addEventListener("click", trySend);
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); trySend(); }
+});
+function autoGrow(){
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 150) + "px";
+}
+input.addEventListener("input", autoGrow);
+
+/* 历史：上滑翻页 */
+function loadOlder(){
+  if (loadingHist || !hasMore || !wsReady) return;
+  loadingHist = true;
+  histBtn.disabled = true;
+  const anchorHeight = stream.scrollHeight;
+  const anchorTop = log.scrollTop;
+  send({type:"history", before: oldestLoaded ?? 0, rid: rid()});
+}
+histBtn.addEventListener("click", loadOlder);
+new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting) loadOlder();
+},{root:log, rootMargin:"120px 0px 0px 0px"}).observe(histWrap);
+log.addEventListener("scroll", ()=>{
+  if (log.scrollTop < 90) loadOlder();
+},{passive:true});
+
+/* 改名 */
+function openDlg(){
+  nickInput.value = getNick() === myNick ? "" : myNick;
+  nickInput.placeholder = myNick.startsWith("用户") ? myNick : "用户 " + (myNick.replace(/\D/g,"") || "N");
+  dlg.showModal();
+  nickInput.focus();
+}
+$("rename-btn").addEventListener("click", openDlg);
+$("rename-btn").addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" ") openDlg(); });
+$("dlg-cancel").addEventListener("click", ()=>dlg.close());
+$("dlg-save").addEventListener("click", ()=>{
+  const n = nickInput.value.trim();
+  if (n.length > 20){ toast("昵称最多 20 字"); return; }
+  if (n){
+    send({type:"rename", nick:n, rid: rid()});
+    setNick(n); myNick = n;
+  }
+  dlg.close();
+});
+nickInput.addEventListener("keydown", e => { if (e.key==="Enter") $("dlg-save").click(); });
+
+/* 视口修正（移动端键盘） */
+if (window.visualViewport){
+  const vv = window.visualViewport;
+  const fix = ()=>{
+    document.body.style.height = vv.height + "px";
+    if (nearBottom()) log.scrollTop = log.scrollHeight;
+  };
+  vv.addEventListener("resize", fix);
+}
+
+/* ================= 启动 ================= */
+histBtn.disabled = true;
+connect();
+</script>
+</body>
+</html>

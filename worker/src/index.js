@@ -1,0 +1,173 @@
+// hoper-chat — Cloudflare Worker + Durable Object 聊天室后端
+// 额度纪律：WebSocket Hibernation（空闲不计时长）+ setWebSocketAutoResponse（协议层 ping 不计费）
+// 出站消息不计费；收到的消息按 20:1 折算请求额度。
+
+const MAXLEN = 500;
+const RATE_WINDOW = 10000;   // 10s
+const RATE_MAX = 5;          // 每 10s 最多 5 条
+const PAGE = 30;
+
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/ws" && request.headers.get("Upgrade") === "websocket") {
+      const room = url.searchParams.get("room") || "lobby";
+      const id = env.CHAT_ROOM.idFromName(room);
+      const stub = env.CHAT_ROOM.get(id);
+      return stub.fetch(request);
+    }
+    return json({ ok: false, error: "not_found" }, 404);
+  },
+};
+
+export class ChatRoom {
+  constructor(state, env) {
+    this.state = state;
+    this.sql = state.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS messages(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nick TEXT NOT NULL,
+        text TEXT NOT NULL,
+        ts INTEGER NOT NULL
+      )
+    `);
+    this.counter = null; // 惰性加载 nextUserSeq
+  }
+
+  async nextUserSeq() {
+    if (this.counter === null) {
+      this.counter = (await this.state.storage.get("nextUserSeq")) || 0;
+    }
+    this.counter += 1;
+    await this.state.storage.put("nextUserSeq", this.counter);
+    return this.counter;
+  }
+
+  async fetch(request) {
+    const pair = new WebSocketPair();
+    this.state.acceptWebSocket(pair[1]);
+
+    // 连接保活：协议层 ping 自动应答，不唤醒 DO、不计费、不计请求
+    pair[1].setAutoResponse({
+      type: "ping",
+      response: { type: "pong" },
+      maxAge: 60_000,
+    });
+
+    pair[1].serializeAttachment({ nick: "", lastTs: 0, burst: 0 });
+    this.broadcast({ type: "online", n: this.state.getWebSockets().length });
+
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  async webSocketMessage(ws, raw) {
+    let m;
+    try { m = JSON.parse(raw); } catch { return this.say(ws, { type: "error", message: "消息格式错误" }); }
+    const att = ws.getAttachment() || { nick: "", lastTs: 0, burst: 0 };
+
+    switch (m.type) {
+      case "hello": {
+        let nick = String(m.nick || "").trim().slice(0, 20);
+        if (!nick) nick = `用户${await this.nextUserSeq()}`;
+        att.nick = nick;
+        ws.serializeAttachment(att);
+        const last = this.lastId();
+        this.broadcast({ type: "joined", nick, online: this.state.getWebSockets().length }, ws);
+        this.say(ws, {
+          type: "welcome",
+          nick,
+          online: this.state.getWebSockets().length,
+          lastId: last,
+        });
+        return;
+      }
+      case "msg": {
+        const text = String(m.text || "").slice(0, MAXLEN);
+        if (!text.trim()) return;
+        // 限流（内存级；DO 休眠后计数归零，作为软限制足够）
+        const now = Date.now();
+        if (now - att.lastTs < RATE_WINDOW) {
+          att.burst = (att.burst || 0) + 1;
+          if (att.burst > RATE_MAX) {
+            ws.serializeAttachment(att);
+            return this.say(ws, { type: "error", message: "说慢一点 ~" });
+          }
+        } else {
+          att.burst = 0;
+        }
+        att.lastTs = now;
+        ws.serializeAttachment(att);
+        if (!att.nick) return this.say(ws, { type: "error", message: "请先 hello" });
+
+        const ts = Date.now();
+        this.sql.exec("INSERT INTO messages(nick,text,ts) VALUES(?,?,?)", att.nick, text, ts);
+        const row = this.sql.exec("SELECT last_insert_rowid() AS id").toArray()[0];
+        this.broadcast({ type: "msg", id: row.id, nick: att.nick, text, ts, rid: m.rid || "" });
+        return;
+      }
+      case "history": {
+        const before = m.before == null ? Number.MAX_SAFE_INTEGER : Number(m.before);
+        const rows = this.sql
+          .exec(
+            "SELECT id,nick,text,ts FROM messages WHERE id < ? ORDER BY id DESC LIMIT ?",
+            before, PAGE
+          )
+          .toArray()
+          .reverse();
+        const hasMore = rows.length === PAGE;
+        this.say(ws, { type: "history", rid: m.rid || "", messages: rows, hasMore });
+        return;
+      }
+      case "sync": {
+        const since = Number(m.since) || 0;
+        const rows = this.sql
+          .exec("SELECT id,nick,text,ts FROM messages WHERE id > ? ORDER BY id ASC LIMIT 200", since)
+          .toArray();
+        this.say(ws, { type: "sync", rid: m.rid || "", messages: rows });
+        return;
+      }
+      case "rename": {
+        const nick = String(m.nick || "").trim().slice(0, 20);
+        if (!nick) return this.say(ws, { type: "error", message: "昵称不能为空" });
+        const old = att.nick;
+        att.nick = nick;
+        ws.serializeAttachment(att);
+        this.broadcast({ type: "renamed", oldNick: old, nick });
+        return;
+      }
+      case "ping": // 应用层 ping 不应出现（协议层由 autoResponse 处理），容忍即可
+        return this.say(ws, { type: "pong" });
+      default:
+        return;
+    }
+  }
+
+  async webSocketClose(ws) {
+    ws.serializeAttachment({ ...(ws.getAttachment() || {}), closed: true });
+    this.broadcast({ type: "online", n: this.state.getWebSockets().length });
+  }
+
+  lastId() {
+    const row = this.sql.exec("SELECT COALESCE(MAX(id),0) AS id FROM messages").toArray()[0];
+    return row ? row.id : 0;
+  }
+
+  say(ws, obj) {
+    try { ws.send(JSON.stringify(obj)); } catch { /* 客户端已断开 */ }
+  }
+
+  broadcast(obj, except = null) {
+    const data = JSON.stringify(obj);
+    for (const s of this.state.getWebSockets()) {
+      if (s === except) continue;
+      try { s.send(data); } catch { /* 忽略坏连接 */ }
+    }
+  }
+}
