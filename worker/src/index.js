@@ -55,11 +55,9 @@ export class ChatRoom {
     this.state.acceptWebSocket(pair[1]);
 
     // 连接保活：协议层 ping 自动应答，不唤醒 DO、不计费、不计请求
-    pair[1].setAutoResponse({
-      type: "ping",
-      response: { type: "pong" },
-      maxAge: 60_000,
-    });
+    this.state.setWebSocketAutoResponse(
+      new WebSocketRequestResponsePair("ping", "pong")
+    );
 
     pair[1].serializeAttachment({ nick: "", lastTs: 0, burst: 0 });
     this.broadcast({ type: "online", n: this.state.getWebSockets().length });
@@ -70,7 +68,7 @@ export class ChatRoom {
   async webSocketMessage(ws, raw) {
     let m;
     try { m = JSON.parse(raw); } catch { return this.say(ws, { type: "error", message: "消息格式错误" }); }
-    const att = ws.getAttachment() || { nick: "", lastTs: 0, burst: 0 };
+    const att = ws.deserializeAttachment() || { nick: "", lastTs: 0, burst: 0 };
 
     switch (m.type) {
       case "hello": {
@@ -150,7 +148,7 @@ export class ChatRoom {
   }
 
   async webSocketClose(ws) {
-    ws.serializeAttachment({ ...(ws.getAttachment() || {}), closed: true });
+    ws.serializeAttachment({ ...(ws.deserializeAttachment() || {}), closed: true });
     this.broadcast({ type: "online", n: this.state.getWebSockets().length });
   }
 
