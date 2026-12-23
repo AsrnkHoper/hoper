@@ -39,6 +39,16 @@ export class ChatRoom {
         ts INTEGER NOT NULL
       )
     `);
+    // 安全网：删除/清空前的备份表（防误删，永不自动清理）
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS messages_backup(
+        id INTEGER PRIMARY KEY,
+        nick TEXT NOT NULL,
+        text TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        purged_at INTEGER NOT NULL
+      )
+    `);
     this.counter = null; // 惰性加载 nextUserSeq
   }
 
@@ -148,14 +158,42 @@ export class ChatRoom {
         if (!this.env.ADMIN_KEY || String(m.key || "") !== this.env.ADMIN_KEY)
           return this.say(ws, { type: "error", message: "无权操作" });
         if (m.op === "purge") {
+          // 先备份（备份行同时回发给操作者核对），再清空
+          const doomed = this.sql.exec("SELECT id,nick,text,ts FROM messages ORDER BY id").toArray();
+          const now = Date.now();
+          for (const r of doomed)
+            this.sql.exec("INSERT OR IGNORE INTO messages_backup(id,nick,text,ts,purged_at) VALUES(?,?,?,?,?)", r.id, r.nick, r.text, r.ts, now);
           this.sql.exec("DELETE FROM messages");
+          this.say(ws, { type: "backup", rows: doomed, purgedAt: now });
           this.broadcast({ type: "purged" });
           return;
         }
         if (m.op === "rm" && m.id != null) {
           const id = Number(m.id);
+          const doomed = this.sql.exec("SELECT id,nick,text,ts FROM messages WHERE id = ?", id).toArray();
+          const now = Date.now();
+          for (const r of doomed)
+            this.sql.exec("INSERT OR IGNORE INTO messages_backup(id,nick,text,ts,purged_at) VALUES(?,?,?,?,?)", r.id, r.nick, r.text, r.ts, now);
           this.sql.exec("DELETE FROM messages WHERE id = ?", id);
+          if (doomed.length) this.say(ws, { type: "backup", rows: doomed, purgedAt: now });
           this.broadcast({ type: "deleted", id });
+          return;
+        }
+        if (m.op === "backup_list") {
+          // 查看备份（最新 500 条，含被误删的）
+          const rows = this.sql
+            .exec("SELECT id,nick,text,ts,purged_at FROM messages_backup ORDER BY ts DESC LIMIT 500")
+            .toArray();
+          return this.say(ws, { type: "backup_list", rows });
+        }
+        if (m.op === "restore" && m.id != null) {
+          // 从备份恢复单条（保留原 id，客户端按 id 去重不重复渲染）
+          const r = this.sql
+            .exec("SELECT id,nick,text,ts FROM messages_backup WHERE id = ?", Number(m.id))
+            .toArray()[0];
+          if (!r) return this.say(ws, { type: "error", message: "备份中无此消息" });
+          this.sql.exec("INSERT OR IGNORE INTO messages(id,nick,text,ts) VALUES(?,?,?,?)", r.id, r.nick, r.text, r.ts);
+          this.broadcast({ type: "msg", id: r.id, nick: r.nick, text: r.text, ts: r.ts, rid: m.rid || "" });
           return;
         }
         return this.say(ws, { type: "error", message: "未知管理操作" });
