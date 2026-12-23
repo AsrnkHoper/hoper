@@ -29,6 +29,7 @@ export default {
 export class ChatRoom {
   constructor(state, env) {
     this.state = state;
+    this.env = env;
     this.sql = state.storage.sql;
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS messages(
@@ -142,6 +143,23 @@ export class ChatRoom {
       }
       case "ping": // 应用层 ping 不应出现（协议层由 autoResponse 处理），容忍即可
         return this.say(ws, { type: "pong" });
+      case "admin": {
+        // 管理：需 env.ADMIN_KEY（wrangler secret）。op: purge=清空全部消息；rm=删单条
+        if (!this.env.ADMIN_KEY || String(m.key || "") !== this.env.ADMIN_KEY)
+          return this.say(ws, { type: "error", message: "无权操作" });
+        if (m.op === "purge") {
+          this.sql.exec("DELETE FROM messages");
+          this.broadcast({ type: "purged" });
+          return;
+        }
+        if (m.op === "rm" && m.id != null) {
+          const id = Number(m.id);
+          this.sql.exec("DELETE FROM messages WHERE id = ?", id);
+          this.broadcast({ type: "deleted", id });
+          return;
+        }
+        return this.say(ws, { type: "error", message: "未知管理操作" });
+      }
       default:
         return;
     }

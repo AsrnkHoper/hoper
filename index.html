@@ -299,21 +299,25 @@ const seenIds = new Set();
 
 /* ================= 工具 ================= */
 function fmtTs(ts){
-  const d = new Date(ts);
+  const d = new Date(ts), now = new Date();
   const p = n => String(n).padStart(2,"0");
-  return p(d.getHours()) + ":" + p(d.getMinutes());
+  const hm = p(d.getHours()) + ":" + p(d.getMinutes());
+  if (sameDay(ts, now.getTime())) return hm;          // 当天只标时间
+  const md = p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + hm;
+  return d.getFullYear() === now.getFullYear() ? md : d.getFullYear() + "-" + md;
 }
 function sameDay(a,b){
   const x = new Date(a), y = new Date(b);
   return x.getFullYear()===y.getFullYear() && x.getMonth()===y.getMonth() && x.getDate()===y.getDate();
 }
+const WEEK = ["周日","周一","周二","周三","周四","周五","周六"];
 function dayLabel(ts){
   const d = new Date(ts), now = new Date();
   const yest = new Date(now); yest.setDate(now.getDate()-1);
-  const md = (d.getMonth()+1) + " 月 " + d.getDate() + " 日";
   if (sameDay(ts, now.getTime())) return "今天";
   if (sameDay(ts, yest.getTime())) return "昨天";
-  return md;
+  const y = d.getFullYear() === now.getFullYear() ? "" : d.getFullYear() + " 年 ";
+  return y + (d.getMonth()+1) + " 月 " + d.getDate() + " 日 · " + WEEK[d.getDay()];
 }
 let toastTimer = null;
 function toast(msg, ms=2400){
@@ -566,6 +570,21 @@ function handle(m){
       break;
     }
     case "online": { online = m.n; renderOnline(); break; }
+    case "deleted": {
+      const id = Number(m.id);
+      messages = messages.filter(x => x.id !== id);
+      seenIds.delete(id); heights.delete(id);
+      fullRender(false);
+      break;
+    }
+    case "purged": {
+      messages = []; seenIds.clear(); heights.clear();
+      lastId = 0; oldestLoaded = null; hasMore = false;
+      fullRender(false);
+      histWrap.style.display = "none";
+      pushSys("—— 消息已清空 ——");
+      break;
+    }
     case "error": {
       toast(m.message || "发送失败");
       break;
